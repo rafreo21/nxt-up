@@ -158,7 +158,8 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 .lite .row{padding:14px 16px}
 #picks b{font-size:19px}
 #picks .by{font-weight:700}
-#picks .why{font-weight:500;font-size:16px;line-height:1.4;margin-top:4px}
+#picks .why{display:none;font-weight:400;font-size:14px;line-height:1.45;margin-top:4px}
+#picks .row[aria-current] .why{display:block}
 /* The song that is on: the whole row is filled, in every list, and moving bars take the play icon's
    place. Both marks are the same width, so the words never shift. */
 .onnow{display:none;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
