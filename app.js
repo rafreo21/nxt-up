@@ -12,7 +12,7 @@ const store = {
 };
 const votes = store.get("votes", {});
 
-// ---- Queue: loops, leaves out dropped and broken videos
+// ---- Playing order: leaves out dropped videos and ones that can't play here
 const broken = new Set();
 const shared = byId(params.get("v"));
 let current = shared || ALL.find(v => votes[v.id] !== "drop") || ALL[0];
@@ -28,18 +28,26 @@ const spotlight = { name: "Spotlight", items: SPOT.videos.map(byId).filter(Boole
 const SHOWS = { channel: null, three, countdown, spotlight };
 const keyOf = s => Object.keys(SHOWS).find(k => SHOWS[k] === s);
 let show = null, resume = current, page = "home";
-function upcoming(n) {
-  const out = show ? show.items.slice(show.items.indexOf(current) + 1).filter(playable) : [];
-  const at = ALL.indexOf(show ? resume : current);
-  for (let i = 1; i < ALL.length && out.length < n; i++) {
-    const v = ALL[(at + i) % ALL.length];
-    if (playable(v) && !show?.items.includes(v)) out.push(v);
-  }
-  return out.slice(0, n);
+// Up next is the real queue: whatever is at the top plays next, always.
+// When a song leaves, the one heard longest ago joins at the bottom, so nothing repeats early.
+const LENGTH = 15;
+const startAt = ALL.indexOf(current), order = [...ALL.slice(startAt), ...ALL.slice(0, startAt)];
+const heard = new Map(); // when each video last played, as a running count
+let queue = [], plays = 0;
+function upNext() {
+  const free = v => playable(v) && v !== current && v !== resume;
+  queue = queue.filter(free);
+  const rest = order.filter(v => free(v) && !queue.includes(v)).sort((a, b) => (heard.get(a) || 0) - (heard.get(b) || 0));
+  return queue = [...queue, ...rest].slice(0, LENGTH);
+}
+function following() {
+  const later = show ? show.items.slice(show.items.indexOf(current) + 1).find(playable) : null;
+  return later || upNext()[0];
 }
 
 // ---- Player state
-let player, ready = false, started = false, waiting = null, errorsInRow = 0, advancing = false;
+let player, ready = false, started = false, waiting = null, skipping = null, errorsInRow = 0, advancing = false;
+let showing = false; // true once the current video has really started
 
 // The start screen is replaced by the channel, never laid over the player.
 function openChannel() {
@@ -63,7 +71,7 @@ function setPage(to, how) {
 }
 function goHome() {
   // YouTube does not allow playing out of sight, so the video waits until you come back.
-  clearTimeout(waiting); player?.pauseVideo?.(); notice("");
+  clearTimeout(waiting); clearTimeout(skipping); player?.pauseVideo?.(); notice("");
   setPage("home"); loadVotes(); draw();
 }
 function openShow(key, how = "push") {
@@ -71,7 +79,7 @@ function openShow(key, how = "push") {
   setPage(key, how);
   if (s === show && started) { player.playVideo(); return draw(); }
   if (s === countdown) rankSongs();
-  const first = s ? s.items.find(playable) : playable(resume) ? resume : ALL.find(playable);
+  const first = s ? s.items.find(playable) : resume && playable(resume) ? resume : upNext()[0];
   if (!first) return notice("Every video in this show is out of your channel. Open Nonstop to bring some back.");
   play(first, "tap", s);
 }
@@ -98,10 +106,7 @@ function draw() {
   $("keep").setAttribute("aria-pressed", vote === "keep");
   $("drop").setAttribute("aria-pressed", vote === "drop");
   $("keepLabel").textContent = page === "channel" ? "Keep it" : vote === "keep" ? "Voted" : "Vote for it";
-  $("queue").replaceChildren(...upcoming(5).map(v => {
-    const li = document.createElement("li");
-    li.append(songButton(v)); return li;
-  }));
+  drawQueue();
   document.querySelectorAll("[data-show]").forEach(b => {
     b.disabled = !ready;
   });
@@ -122,6 +127,15 @@ function draw() {
     : "No votes yet this week, so this is our starting order. Tap a heart to vote.";
   if (sharing) $("privacy").textContent = "Votes are counted with a random code, not your name.";
 }
+function drawQueue() {
+  const songs = upNext(), rows = new Map([...$("queue").children].map(li => [li.firstChild.dataset.id, li]));
+  if ([...rows.keys()].join() === songs.map(v => v.id).join()) return; // keeps your place in the list
+  $("queue").replaceChildren(...songs.map(v => {
+    if (rows.has(v.id)) return rows.get(v.id);
+    const li = document.createElement("li");
+    li.append(songButton(v)); return li;
+  }));
+}
 function songButton(v, { why, from, rank } = {}) {
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const b = el("button", "row", ""), words = el("span", "words", "");
@@ -130,7 +144,7 @@ function songButton(v, { why, from, rank } = {}) {
   words.append(el("b", "", v.title), el("span", "by", v.artist));
   if (why) words.append(el("span", "why", why));
   b.append(words, el("span", "onnow", "On now"), el("i", "play", "")); b.disabled = !ready;
-  b.addEventListener("click", () => { play(v, "tap", from); scrollTo({ top: 0, behavior: "smooth" }); });
+  b.addEventListener("click", () => { play(v, "tap", from); $("queue").scrollTop = 0; scrollTo({ top: 0, behavior: "smooth" }); });
   return b;
 }
 function heart(v) {
@@ -173,11 +187,12 @@ function play(v, how, from = show) {
   if (!show) resume = current;
   const ended = how === "auto" && show && !from?.items.includes(v) ? show : null;
   show = from?.items.includes(v) ? from : null;
-  current = v; started = true; advancing = how === "auto";
+  if (show && v === resume) resume = null; // seen in a show, so Nonstop moves on to a new one
+  current = v; started = true; showing = false; heard.set(v, ++plays); advancing = how === "auto";
   setPage(keyOf(show), "replace");
   if (ended) $("said").textContent = `That was ${ended.name}. The nonstop channel carries on from here.`;
   notice("");
-  clearTimeout(waiting);
+  clearTimeout(waiting); clearTimeout(skipping);
   player.loadVideoById(v.id);
   // If nothing has started after a while, the browser is waiting for a tap.
   waiting = setTimeout(() => {
@@ -188,10 +203,19 @@ function play(v, how, from = show) {
 }
 function next(how) {
   if (page === "home") return;
-  const [v] = upcoming(1);
+  const v = following();
   if (v) return play(v, how);
   if (how === "auto" && playable(current)) return play(current, how);
   notice("There is nothing left to play. Reload the page to start again.");
+}
+// YouTube can report an end twice, or late for the video before. Acting on those would skip a
+// song that Up next had promised, so an end only counts once the current video has played through.
+function ended() {
+  if (!showing || page === "home") return;
+  if (player.getDuration() - player.getCurrentTime() < 3) return next("auto");
+  const was = current;
+  clearTimeout(skipping);
+  skipping = setTimeout(() => { if (current === was && player.getPlayerState() === YT.PlayerState.ENDED) next("auto"); }, 2500);
 }
 function askForTap(why) {
   clearTimeout(waiting); draw();
@@ -210,12 +234,13 @@ window.onYouTubeIframeAPIReady = () => {
           if (page === "home") return player.pauseVideo();
           clearTimeout(waiting); notice(""); errorsInRow = 0;
           const first = !started;
-          started = true;
+          started = showing = true;
+          if (first) heard.set(current, ++plays);
           if (first || lastLogged !== current.id) record(first ? "started by tap" : advancing ? "auto" : "tap", true);
           advancing = false;
           keepAwake(); draw();
         }
-        if (data === YT.PlayerState.ENDED) next("auto");
+        if (data === YT.PlayerState.ENDED) ended();
       },
       onError({ data }) {
         clearTimeout(waiting);
@@ -224,8 +249,9 @@ window.onYouTubeIframeAPIReady = () => {
         broken.add(current.id);
         if (++errorsInRow >= 5) return notice("Several videos would not load. Check your connection, then reload the page.");
         notice(`${current.title} can't play here. Skipping to the next one.`);
-        if (!started) { [current = current] = upcoming(1); player.cueVideoById(current.id); return draw(); }
-        setTimeout(() => next("auto"), 1200);
+        if (!started) { current = upNext()[0] || current; player.cueVideoById(current.id); return draw(); }
+        draw();
+        clearTimeout(skipping); skipping = setTimeout(() => next("auto"), 1200);
       },
       onAutoplayBlocked() { askForTap("blocked by browser"); }
     }
@@ -342,6 +368,9 @@ $("copy").addEventListener("click", async () => {
   catch { $("copyLabel").textContent = "Copy failed. Take a screenshot instead."; }
 });
 document.querySelectorAll("[data-show]").forEach(b => b.addEventListener("click", () => openShow(b.dataset.show)));
+// After a mouse or finger press, let go of the button. Otherwise the space bar would press it again
+// instead of leaving the video alone, and the focus ring would hang around.
+document.addEventListener("click", e => { if (e.detail) e.target.closest("button")?.blur(); });
 $("back").addEventListener("click", () => history.back());
 document.querySelector(".logo").addEventListener("click", e => { e.preventDefault(); if (page !== "home") history.back(); });
 addEventListener("popstate", e => e.state?.page && e.state.page !== "home" ? openShow(e.state.page, null) : goHome());
