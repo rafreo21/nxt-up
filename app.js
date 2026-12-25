@@ -119,7 +119,7 @@ function draw() {
   $("chartnote").textContent = !sharing ? "This is our own order, not a vote result. Tap a heart to vote. Votes stay on your device for now."
     : total ? `${total} ${total === 1 ? "vote" : "votes"} so far this week. Tap a heart to add yours. The order updates each time you open this page.`
     : "No votes yet this week, so this is our starting order. Tap a heart to vote.";
-  if (sharing) $("privacy").textContent = "Your phone check stays in this browser. Votes are counted with a random code, not your name.";
+  if (sharing) $("privacy").textContent = "Votes are counted with a random code, not your name.";
 }
 function songButton(v, { why, from, rank } = {}) {
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
