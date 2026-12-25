@@ -133,7 +133,7 @@ footer p{max-width:1240px;margin:0 auto 10px}
   .boxes{grid-template:repeat(4,1fr)/1fr;gap:10px;padding:2px 12px 12px;min-height:max(480px,calc(100svh - 58px))}
   .boxes button{padding:16px 18px;gap:5px}
   .boxes span{max-width:12em}
-  .art{font-size:clamp(68px,min(13vh,25vw),116px);bottom:16px;right:16px}
+  .art{font-size:clamp(64px,min(13vh,22vw),116px);bottom:16px;right:16px}
 }
 @media(max-width:480px){
   body{font-size:16px}
