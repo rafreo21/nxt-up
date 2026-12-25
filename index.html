@@ -97,6 +97,23 @@
             <button id="cardLink" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy link</span></button>
           </div>
         </div>
+        <!-- Not switched on. It shows only with ?fans=preview in the address, and saves and sends nothing. -->
+        <form id="join" class="join" novalidate hidden>
+          <h3 id="joinTitle"></h3>
+          <p>We'll email you when it moves, when the Top 10 is out, or when a friend beats you. Never more than two emails a week.</p>
+          <div class="fields">
+            <label>First name<input id="joinName" name="given-name" autocomplete="given-name" maxlength="40"></label>
+            <label>Email<input id="joinEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254"></label>
+          </div>
+          <label class="tick"><input id="joinYes" type="checkbox"><span>Yes, Nxt Up can send me these emails. I am 13 or over.</span></label>
+          <p id="joinError" class="wrong" role="alert"></p>
+          <div class="cardacts">
+            <button type="submit" class="main">Keep me posted</button>
+            <button id="joinSkip" type="button">No thanks</button>
+          </div>
+          <p class="small">You can stop them at any time. <a href="privacy.html" target="_blank" rel="noopener">What we keep and why</a></p>
+        </form>
+        <p id="joined" class="joined" role="status" hidden></p>
         <button id="cardClose" type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></button>
       </div>
     </div>

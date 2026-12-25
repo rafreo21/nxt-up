@@ -80,6 +80,21 @@ body:not(.on) :is(.acts,.said){visibility:hidden}
 .card p{padding-right:36px;margin-bottom:12px;font-size:16px;line-height:1.35}
 .card p b{display:block;font-size:20px;font-weight:850;line-height:1.2}
 .cardacts{display:flex;flex-wrap:wrap;gap:8px}
+/* The email step sits under the vote card, and is easy to pass by. */
+.card{flex-wrap:wrap}
+.card>.join,.card>.joined{flex:none;width:100%;border-top:2px solid var(--k);padding-top:14px}
+.card>.joined{margin:0;font-weight:700}
+.join h3{margin:0 0 4px;font-size:20px;font-weight:850;line-height:1.2}
+.join p{padding:0;font-size:15px}
+.fields{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.fields label{flex:1 1 200px;font-size:14px;font-weight:700}
+.fields input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:500}
+.join [aria-invalid]{border-color:var(--red);outline:1.5px solid var(--red)}
+.tick{display:flex;align-items:flex-start;gap:10px;min-height:32px;margin-bottom:12px;font-size:15px;line-height:1.35;cursor:pointer}
+.tick input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--k)}
+.join .wrong{color:var(--red);font-weight:700}
+.join .wrong:empty{display:none}
+.join .small{margin:12px 0 0;font-size:13px}
 #cardClose{position:absolute;top:8px;right:8px;width:38px;padding:0;border:0}
 #ten li{flex-wrap:wrap}
 #ten li .row{flex:1}
@@ -278,3 +293,11 @@ button:active:not(:disabled){transform:translateY(2px)}
 @keyframes line{from{transform:scaleX(0)}}
 @keyframes picture{from{clip-path:inset(calc(50vh - 2px) 0 calc(100% - 50vh - 2px) 0);filter:brightness(1.15)}to{clip-path:inset(0);filter:none}}
 @keyframes bars{from{transform:scaleY(.3)}to{transform:none}}
+/* ---- Privacy page: plain reading on cream */
+.paper{background:var(--w)}
+.paper main{display:block;max-width:680px;margin:0 auto;padding:28px 20px 64px}
+.paper h1{margin:28px 0 12px;font-size:clamp(34px,7vw,52px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1}
+.paper h2{margin:30px 0 8px}
+.paper p+p{margin-top:10px}
+.paper .draft{margin-top:24px;padding:12px 14px;background:var(--y);border-radius:8px;font-weight:700}
+.paper .logo{display:inline-block;visibility:visible;color:var(--k);font-size:24px}

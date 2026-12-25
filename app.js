@@ -419,7 +419,7 @@ async function showCard(v, row) {
   // Phones hand the picture straight to their share menu. Computers save it and copy the link.
   const phone = matchMedia("(pointer:coarse)").matches && !!navigator.share;
   $("cardShare").hidden = !phone; $("cardSave").hidden = phone;
-  hideCard();
+  hideCard(); askToJoin(v);
   (row?.isConnected ? row : $("after")).append($("card"));
   await paint(v, inTen ? place : 0);
   $("art").src = canvas.toDataURL();
@@ -481,6 +481,28 @@ $("cardLink").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(cardUrl()); label.textContent = "Copied"; } catch { $("said").textContent = cardUrl(); }
 });
 $("cardClose").addEventListener("click", hideCard);
+
+// ---- Emails: a preview of the form. Nothing typed here is saved or sent anywhere yet.
+const joining = params.get("fans") === "preview";
+let skipped = false;
+function askToJoin(v) {
+  $("join").hidden = !joining || skipped; $("joined").hidden = true;
+  $("joinTitle").textContent = `Want to know if ${v.title} climbs?`;
+}
+$("joinSkip").addEventListener("click", () => { skipped = true; $("join").hidden = true; $("cardClose").focus(); });
+$("join").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("joinName").value.trim(), email = $("joinEmail");
+  const wrong = !name ? ["joinName", "Add your first name."]
+    : !email.value.trim() || !email.checkValidity() ? ["joinEmail", "Check your email address. It should look like name@example.com."]
+    : !$("joinYes").checked ? ["joinYes", "Tick the box if you want the emails, or choose No thanks."] : null;
+  for (const id of ["joinName", "joinEmail", "joinYes"]) $(id).toggleAttribute("aria-invalid", wrong?.[0] === id);
+  $("joinError").textContent = wrong ? wrong[1] : "";
+  if (wrong) return $(wrong[0]).focus();
+  $("join").reset(); $("join").hidden = true; skipped = true;
+  $("joined").textContent = `You're in, ${name}. We'll tell you when ${voted.title} moves. (This is a preview, so nothing was saved.)`;
+  $("joined").hidden = false;
+});
 
 // ---- Votes and sharing
 function vote(kind) {
