@@ -19,6 +19,7 @@ There is no build step. `npm install` fetches the one package the server code us
 - `api/votes.js`: counts votes, one per song per browser each week. Weeks start on Monday, UK time.
 - `api/spotlight.js`: whose week it is, the three names fans pick from, and their picks.
 - `api/_db.js`: the database tables and who can reach them. New tables are added here as numbered steps, and build themselves on the next visit.
+- `api/_emails.js`: the three emails, not sent by anything yet. `node tools/emails.js` makes `emails.html` to look at them.
 - `api/daily.js`: saves a backup every morning. `tools/restore.js` puts one back.
 
 ## Hosting
