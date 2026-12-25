@@ -2,6 +2,7 @@
 // schema, which Supabase does not offer to browsers, and row level security is on with nobody let in.
 const { Pool } = require("pg");
 const { createHash } = require("crypto");
+const { gunzipSync } = require("zlib");
 const { redis } = require("./_redis.js");
 
 // Supabase's own certificate, so the connection is encrypted and we know who is at the other end.
@@ -53,8 +54,15 @@ const STEPS = [
       primary key (week, song, voter)
     )`);
     await run("alter table nxtup.votes enable row level security");
-    // Bring over the votes counted in Redis before this table existed.
     if (!process.env.KV_REST_API_URL || process.env.RESTORING) return;
+    // A brand new database starts from the newest backup, so moving to another one loses nothing.
+    const [saved] = await redis([["KEYS", "nxtup:backup:2*"]]);
+    if (saved.length) {
+      const [packed] = await redis([["GET", saved.sort().pop()]]);
+      const { votes } = JSON.parse(gunzipSync(Buffer.from(packed, "base64")));
+      return run("insert into nxtup.votes select * from json_populate_recordset(null::nxtup.votes, $1::json)", [JSON.stringify(votes)]);
+    }
+    // Without one, bring over the votes counted in Redis before this table existed.
     const [keys] = await redis([["KEYS", "nxtup:voters:*"]]);
     for (const key of keys) {
       const [members] = await redis([["SMEMBERS", key]]);
