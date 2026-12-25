@@ -67,6 +67,20 @@ const STEPS = [
     )`);
     await run("alter table nxtup.spotlights enable row level security");
     await run("alter table nxtup.spotlight_votes enable row level security");
+  },
+  async run => {
+    // Fans who asked for emails. `confirmed_at` stays empty until they press a link in a first email,
+    // because anyone can type anyone's address. Send nothing else to an address that is not confirmed.
+    await run(`create table nxtup.fans (
+      email text primary key,
+      name text not null,
+      voter text not null,
+      agreed_at timestamptz not null default now(),
+      confirmed_at timestamptz,
+      stop uuid not null unique default gen_random_uuid()
+    )`);
+    await run("create index on nxtup.fans (voter)");
+    await run("alter table nxtup.fans enable row level security");
   }
 ];
 

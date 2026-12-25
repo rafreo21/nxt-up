@@ -523,26 +523,38 @@ $("cardLink").addEventListener("click", async () => {
 });
 $("cardClose").addEventListener("click", hideCard);
 
-// ---- Emails: a preview of the form. Nothing typed here is saved or sent anywhere yet.
-const joining = params.get("fans") === "preview";
-let skipped = false;
+// ---- Emails: offered after a vote, never at the door. "No thanks" rests it for 30 days.
 function askToJoin(v) {
-  $("join").hidden = !joining || skipped; $("joined").hidden = true;
+  const resting = Date.now() - store.get("notnow", 0) < 30 * 864e5;
+  $("join").hidden = !sharing || store.get("fan", false) || resting; $("joined").hidden = true;
   $("joinTitle").textContent = `Want to know if ${v.title} climbs?`;
 }
-$("joinSkip").addEventListener("click", () => { skipped = true; $("join").hidden = true; $("cardClose").focus(); });
-$("join").addEventListener("submit", e => {
+const sendFan = body => fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, ...body }) });
+$("joinSkip").addEventListener("click", () => { store.set("notnow", Date.now()); $("join").hidden = true; $("cardClose").focus(); });
+$("join").addEventListener("submit", async e => {
   e.preventDefault();
-  const name = $("joinName").value.trim(), email = $("joinEmail");
-  const wrong = !name ? ["joinName", "Add your first name."]
+  const name = $("joinName").value.trim(), email = $("joinEmail"), go = $("join").querySelector("[type=submit]"), song = voted.title;
+  const say = wrong => {
+    for (const id of ["joinName", "joinEmail", "joinYes"]) $(id).toggleAttribute("aria-invalid", wrong?.[0] === id);
+    $("joinError").textContent = wrong ? wrong[1] : "";
+    if (wrong?.[0]) $(wrong[0]).focus();
+    return !!wrong;
+  };
+  if (go.disabled || say(!name ? ["joinName", "Add your first name."]
     : !email.value.trim() || !email.checkValidity() ? ["joinEmail", "Check your email address. It should look like name@example.com."]
-    : !$("joinYes").checked ? ["joinYes", "Tick the box if you want the emails, or choose No thanks."] : null;
-  for (const id of ["joinName", "joinEmail", "joinYes"]) $(id).toggleAttribute("aria-invalid", wrong?.[0] === id);
-  $("joinError").textContent = wrong ? wrong[1] : "";
-  if (wrong) return $(wrong[0]).focus();
-  $("join").reset(); $("join").hidden = true; skipped = true;
-  $("joined").textContent = `You're in, ${name}. We'll tell you when ${voted.title} moves. (This is a preview, so nothing was saved.)`;
-  $("joined").hidden = false;
+    : !$("joinYes").checked ? ["joinYes", "Tick the box if you want the emails, or choose No thanks."] : null)) return;
+  go.disabled = true;
+  try {
+    const res = await sendFan({ name, email: email.value.trim(), yes: true });
+    if (!res.ok) {
+      const { error, field } = await res.json().catch(() => ({}));
+      return say([{ name: "joinName", email: "joinEmail", yes: "joinYes" }[field], error || "That did not go through. Try again."]);
+    }
+    store.set("fan", true);
+    $("join").reset(); $("join").hidden = true;
+    $("joined").textContent = `You're in, ${name}. Emails start soon, and we'll tell you when ${song} moves.`;
+    $("joined").hidden = false;
+  } catch { say([null, "That did not go through. Try again."]); } finally { go.disabled = false; }
 });
 
 // ---- Votes and sharing
