@@ -1,0 +1,346 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const ALL = window.CHANNEL, PICKS = window.PICKS;
+const byId = id => ALL.find(v => v.id === id);
+const params = new URLSearchParams(location.search);
+const quiet = params.has("quiet"); // starts muted, for desk testing
+
+// ---- Saved in this browser only
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("nxtup." + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("nxtup." + k, JSON.stringify(v)); } catch {} }
+};
+const votes = store.get("votes", {});
+
+// ---- Queue: loops, leaves out dropped and broken videos
+const broken = new Set();
+const shared = byId(params.get("v"));
+let current = shared || ALL.find(v => votes[v.id] !== "drop") || ALL[0];
+const playable = v => !broken.has(v.id) && votes[v.id] !== "drop";
+// A show is a short running order, such as the countdown. When it ends, the channel
+// carries on from the video it was on before the show started.
+const SPOT = window.SPOTLIGHT;
+let TEN = window.TOP10.map(byId); // our own order until votes come in
+const three = { name: "Today's three", items: PICKS.map(p => byId(p.id)) };
+const countdown = { name: "Top 10", items: [...TEN].reverse(), tag: v => `No. ${TEN.indexOf(v) + 1}` };
+const spotlight = { name: "Spotlight", items: SPOT.videos.map(byId).filter(Boolean) };
+const SHOWS = { channel: null, three, countdown, spotlight };
+const keyOf = s => Object.keys(SHOWS).find(k => SHOWS[k] === s);
+let show = null, resume = current, page = "home";
+function upcoming(n) {
+  const out = show ? show.items.slice(show.items.indexOf(current) + 1).filter(playable) : [];
+  const at = ALL.indexOf(show ? resume : current);
+  for (let i = 1; i < ALL.length && out.length < n; i++) {
+    const v = ALL[(at + i) % ALL.length];
+    if (playable(v) && !show?.items.includes(v)) out.push(v);
+  }
+  return out.slice(0, n);
+}
+
+// ---- Player state
+let player, ready = false, started = false, waiting = null, errorsInRow = 0, advancing = false;
+
+// The start screen is replaced by the channel, never laid over the player.
+function openChannel() {
+  if (document.body.classList.contains("open")) return;
+  document.body.classList.remove("warming");
+  document.body.classList.add("open");
+  document.querySelector("meta[name=theme-color]").content = "#f7b500";
+  scrollTo(0, 0);
+  $("where").focus({ preventScroll: true });
+}
+
+// ---- Pages: the four boxes, or one show. The browser's back button works too.
+function setPage(to, how) {
+  if (to === page) return;
+  page = document.body.dataset.page = to;
+  $("where").textContent = to === "home" ? "Pick a show" : SHOWS[to]?.name || "Nonstop";
+  $("said").textContent = to === "channel" ? "Drop it takes a video out of your channel." : "";
+  if (how) history[how + "State"]({ page: to }, "", to === "home" ? location.pathname + location.search : "#" + to);
+  scrollTo({ top: 0, behavior: "instant" });
+  if (document.body.classList.contains("open")) $("where").focus({ preventScroll: true });
+}
+function goHome() {
+  // YouTube does not allow playing out of sight, so the video waits until you come back.
+  clearTimeout(waiting); player?.pauseVideo?.(); notice("");
+  setPage("home"); loadVotes(); draw();
+}
+function openShow(key, how = "push") {
+  const s = SHOWS[key];
+  setPage(key, how);
+  if (s === show && started) { player.playVideo(); return draw(); }
+  if (s === countdown) rankSongs();
+  const first = s ? s.items.find(playable) : playable(resume) ? resume : ALL.find(playable);
+  if (!first) return notice("Every video in this show is out of your channel. Open Nonstop to bring some back.");
+  play(first, "tap", s);
+}
+function notice(text) {
+  $("notice").textContent = text || ""; $("notice").hidden = !text;
+  if (text) openChannel(); // a problem must never hide behind the start screen
+}
+
+function draw() {
+  $("title").textContent = current.title; $("artist").textContent = current.artist;
+  const tag = show?.tag?.(current);
+  $("show").textContent = tag || ""; $("show").hidden = !tag;
+  $("open").disabled = !ready;
+  // Someone with a shared link goes straight to that video. Everyone else picks a show.
+  $("openLabel").textContent = !ready ? "Loading" : shared ? `Play ${shared.title}` : "Switch on";
+  $("first").textContent = shared ? shared.artist : "Tap anywhere";
+  document.title = started && page !== "home" ? `${current.title} by ${current.artist} | Nxt Up` : "Nxt Up: nonstop Afrobeats videos";
+  $("main").disabled = !ready;
+  $("mainLabel").textContent = !ready ? "Loading" : started ? "Next video" : "Play";
+  $("mainIcon").setAttribute("href", started ? "#i-next" : "#i-play");
+  // Votes and sharing belong to a video, so they wait until one is playing.
+  document.body.classList.toggle("on", started);
+  const vote = votes[current.id];
+  $("keep").setAttribute("aria-pressed", vote === "keep");
+  $("drop").setAttribute("aria-pressed", vote === "drop");
+  $("keepLabel").textContent = page === "channel" ? "Keep it" : vote === "keep" ? "Voted" : "Vote for it";
+  $("queue").replaceChildren(...upcoming(5).map(v => {
+    const li = document.createElement("li");
+    li.append(songButton(v)); return li;
+  }));
+  document.querySelectorAll("[data-show]").forEach(b => {
+    b.disabled = !ready;
+  });
+  // The other lists stay put, so only mark what is on and what has your vote.
+  document.querySelectorAll("#app .row").forEach(b => {
+    b.disabled = !ready;
+    b.toggleAttribute("aria-current", started && b.dataset.id === current.id);
+  });
+  document.querySelectorAll(".heart").forEach(b => {
+    const n = counts[b.dataset.id] || 0;
+    b.setAttribute("aria-pressed", votes[b.dataset.id] === "keep");
+    b.lastChild.textContent = sharing ? n : "";
+    b.setAttribute("aria-label", `Vote for ${byId(b.dataset.id).title}` + (sharing ? `, ${n} ${n === 1 ? "vote" : "votes"}` : ""));
+  });
+  const total = Object.values(counts).reduce((a, n) => a + n, 0);
+  $("chartnote").textContent = !sharing ? "This is our own order, not a vote result. Tap a heart to vote. Votes stay on your device for now."
+    : total ? `${total} ${total === 1 ? "vote" : "votes"} so far this week. Tap a heart to add yours. The order updates each time you open this page.`
+    : "No votes yet this week, so this is our starting order. Tap a heart to vote.";
+  if (sharing) $("privacy").textContent = "Your phone check stays in this browser. Votes are counted with a random code, not your name.";
+}
+function songButton(v, { why, from, rank } = {}) {
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const b = el("button", "row", ""), words = el("span", "words", "");
+  b.type = "button"; b.title = `Play ${v.title}`; b.dataset.id = v.id;
+  if (rank) b.append(el("span", "rank", rank));
+  words.append(el("b", "", v.title), el("span", "by", v.artist));
+  if (why) words.append(el("span", "why", why));
+  b.append(words, el("span", "onnow", "On now"), el("i", "play", "")); b.disabled = !ready;
+  b.addEventListener("click", () => { play(v, "tap", from); scrollTo({ top: 0, behavior: "smooth" }); });
+  return b;
+}
+function heart(v) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "heart"; b.dataset.id = v.id;
+  b.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-keep"/></svg><span class="count"></span>';
+  b.addEventListener("click", () => setVote(v, votes[v.id] === "keep" ? null : "keep"));
+  return b;
+}
+function drawTen() {
+  $("ten").replaceChildren(...TEN.map((v, i) => {
+    const li = document.createElement("li");
+    li.append(songButton(v, { from: countdown, rank: i + 1 }), heart(v)); return li;
+  }));
+}
+function drawShows() {
+  drawTen();
+  document.querySelector("[data-show=spotlight] span").textContent = "New artist: " + SPOT.name;
+  $("who").textContent = SPOT.name; $("about").textContent = SPOT.about;
+  $("spotlist").replaceChildren(...spotlight.items.map(v => {
+    const li = document.createElement("li");
+    li.append(songButton(v, { from: spotlight })); return li;
+  }));
+}
+function drawPicks() {
+  $("picks").replaceChildren(...PICKS.filter(p => byId(p.id)).map(p => {
+    const el = document.createElement("article");
+    el.append(songButton(byId(p.id), { why: p.why, from: three })); return el;
+  }));
+}
+
+function play(v, how, from = show) {
+  if (!show) resume = current;
+  const ended = how === "auto" && show && !from?.items.includes(v) ? show : null;
+  show = from?.items.includes(v) ? from : null;
+  current = v; started = true; advancing = how === "auto";
+  setPage(keyOf(show), "replace");
+  if (ended) $("said").textContent = `That was ${ended.name}. The nonstop channel carries on from here.`;
+  notice("");
+  clearTimeout(waiting);
+  player.loadVideoById(v.id);
+  // If nothing has started after a while, the browser is waiting for a tap.
+  waiting = setTimeout(() => {
+    const s = player.getPlayerState();
+    if (s !== YT.PlayerState.PLAYING && s !== YT.PlayerState.BUFFERING) askForTap("did not start");
+  }, 8000);
+  draw();
+}
+function next(how) {
+  if (page === "home") return;
+  const [v] = upcoming(1);
+  if (v) return play(v, how);
+  if (how === "auto" && playable(current)) return play(current, how);
+  notice("There is nothing left to play. Reload the page to start again.");
+}
+function askForTap(why) {
+  clearTimeout(waiting); draw();
+  notice("Your browser paused the channel. Press play on the video to carry on.");
+  if (started) record(why);
+}
+
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player("player", {
+    width: "100%", height: "100%", videoId: current.id,
+    playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+    events: {
+      onReady() { ready = true; if (quiet) player.mute(); draw(); },
+      onStateChange({ data }) {
+        if (data === YT.PlayerState.PLAYING) {
+          if (page === "home") return player.pauseVideo();
+          clearTimeout(waiting); notice(""); errorsInRow = 0;
+          const first = !started;
+          started = true;
+          if (first || lastLogged !== current.id) record(first ? "started by tap" : advancing ? "auto" : "tap", true);
+          advancing = false;
+          keepAwake(); draw();
+        }
+        if (data === YT.PlayerState.ENDED) next("auto");
+      },
+      onError({ data }) {
+        clearTimeout(waiting);
+        record("skipped, error " + data);
+        if (data === 153) return notice("YouTube could not check this page, so the video will not play here.");
+        broken.add(current.id);
+        if (++errorsInRow >= 5) return notice("Several videos would not load. Check your connection, then reload the page.");
+        notice(`${current.title} can't play here. Skipping to the next one.`);
+        if (!started) { [current = current] = upcoming(1); player.cueVideoById(current.id); return draw(); }
+        setTimeout(() => next("auto"), 1200);
+      },
+      onAutoplayBlocked() { askForTap("blocked by browser"); }
+    }
+  });
+};
+
+// ---- Keep the screen on while watching
+let lock;
+async function keepAwake() {
+  if (lock && !lock.released) return;
+  try { lock = await navigator.wakeLock?.request("screen"); } catch {}
+}
+
+// ---- Shared votes. Hearts count for one week. Dropping a video only changes your own channel.
+let sharing = false, counts = {}, base = window.TOP10;
+let voter = store.get("voter", null);
+if (!voter) {
+  const hex = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, "0")).join("");
+  voter = hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-"); store.set("voter", voter);
+}
+async function callVotes(options) {
+  const res = await fetch("api/votes", options);
+  if (!res.ok) throw new Error(res.status);
+  const data = await res.json();
+  if (store.get("week", null) !== data.week) { // a new week starts with fresh hearts
+    for (const id in votes) if (votes[id] === "keep") delete votes[id];
+    store.set("votes", votes); store.set("week", data.week);
+  }
+  sharing = true; counts = data.counts;
+  base = [...Object.keys(data.last).sort((a, b) => data.last[b] - data.last[a]), ...window.TOP10];
+}
+async function loadVotes() {
+  try { await callVotes(); } catch { return; } // without it, our own order stays
+  if (page !== "countdown") rankSongs();
+  draw();
+}
+// Most votes first. Ties and songs without votes follow last week's chart, then our own order.
+function rankSongs() {
+  const ids = [...new Set([...base, ...Object.keys(counts)])];
+  const at = new Map(ids.map((id, i) => [id, i]));
+  TEN = ids.filter(byId).sort((a, b) => (counts[b] || 0) - (counts[a] || 0) || at.get(a) - at.get(b)).slice(0, 10).map(byId);
+  countdown.items = [...TEN].reverse();
+  drawTen();
+}
+async function setVote(v, kind) {
+  const before = votes[v.id];
+  if (kind) votes[v.id] = kind; else delete votes[v.id];
+  store.set("votes", votes); draw();
+  const on = kind === "keep";
+  if (!sharing || on === (before === "keep")) return;
+  try {
+    await callVotes({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: v.id, voter, on }) });
+    if (on) { votes[v.id] = "keep"; store.set("votes", votes); }
+  } catch {
+    if (before) votes[v.id] = before; else delete votes[v.id];
+    store.set("votes", votes);
+    $("said").textContent = "Your vote did not go through. Try again.";
+  }
+  draw();
+}
+
+// ---- Votes and sharing
+function vote(kind) {
+  const same = votes[current.id] === kind;
+  setVote(current, same ? null : kind);
+  if (kind === "drop" && !same) {
+    const v = current, gone = v.title;
+    next("tap");
+    $("said").textContent = `${gone} is out of your channel. `;
+    const undo = document.createElement("button");
+    undo.type = "button"; undo.className = "undo";
+    undo.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Undo';
+    undo.addEventListener("click", () => { delete votes[v.id]; store.set("votes", votes); $("said").textContent = `${gone} is back.`; draw(); });
+    $("said").append(undo);
+  } else $("said").textContent = same ? "Vote removed." : page === "channel" ? `You kept ${current.title}.` : `You voted for ${current.title}.`;
+  draw();
+}
+$("keep").addEventListener("click", () => vote("keep"));
+$("drop").addEventListener("click", () => vote("drop"));
+function start() {
+  // Like an old TV: a bright line across the black, then the picture opens out from it.
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still || document.body.classList.contains("open")) openChannel();
+  else { document.body.classList.add("warming"); setTimeout(openChannel, 260); }
+  if (shared) openShow("channel");
+}
+$("open").addEventListener("click", start);
+$("main").addEventListener("click", () => next("tap"));
+$("share").addEventListener("click", async () => {
+  const url = `${location.origin}${location.pathname}?v=${current.id}`;
+  const text = `${current.title} by ${current.artist}`;
+  if (navigator.share) { try { await navigator.share({ title: text, url }); } catch {} return; }
+  try { await navigator.clipboard.writeText(url); $("said").textContent = "Link copied."; }
+  catch { $("said").textContent = url; }
+});
+
+// ---- Phone check
+const log = []; let run = 0, best = 0, lastLogged = null;
+function record(what, playing) {
+  if (playing) {
+    lastLogged = current.id;
+    const sound = !player.isMuted() && player.getVolume() > 0;
+    if (what === "auto" || what === "tap" || what === "started by tap") run = sound ? run + 1 : 0;
+    what += sound ? ", sound on" : ", muted";
+  } else if (!what.startsWith("skipped")) run = 0; // a broken video is not the phone's fault
+  best = Math.max(best, run);
+  log.push(`${new Date().toLocaleTimeString("en-GB")}  ${current.title}: ${what}`);
+  $("score").textContent = `${Math.min(best, 10)} of 10 in a row`;
+  $("log").textContent = log.slice(-30).join("\n");
+}
+$("copy").addEventListener("click", async () => {
+  const text = `Nxt Up phone check\n${navigator.userAgent}\nBest run: ${best}\n${log.join("\n")}`;
+  try { await navigator.clipboard.writeText(text); $("copyLabel").textContent = "Copied"; }
+  catch { $("copyLabel").textContent = "Copy failed. Take a screenshot instead."; }
+});
+document.querySelectorAll("[data-show]").forEach(b => b.addEventListener("click", () => openShow(b.dataset.show)));
+$("back").addEventListener("click", () => history.back());
+document.querySelector(".logo").addEventListener("click", e => { e.preventDefault(); if (page !== "home") history.back(); });
+addEventListener("popstate", e => e.state?.page && e.state.page !== "home" ? openShow(e.state.page, null) : goHome());
+history.replaceState({ page: "home" }, "", location.pathname + location.search);
+
+drawPicks(); drawShows(); draw(); loadVotes();
+const api = document.createElement("script");
+api.src = "https://www.youtube.com/iframe_api";
+api.onerror = () => notice("YouTube did not load. Check your connection, then reload the page.");
+document.head.append(api);

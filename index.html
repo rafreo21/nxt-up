@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Nxt Up: nonstop Afrobeats videos</title>
+<meta name="description" content="One channel of new Afrobeats videos, back to back.">
+<meta name="theme-color" content="#15120c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7b500'/%3E%3Cpath d='M9 6l16 10L9 26z' fill='%2315120c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="home">
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.5v17L20.5 12z" fill="currentColor"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 4v16l12-8zM17 4h3.5v16H17z" fill="currentColor"/></symbol>
+  <symbol id="i-keep" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.4a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 7.5 12 3l5 4.5M5 12v8.5h14V12"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 4 3.5 8.5 8 13M4 8.5h10a6 6 0 0 1 0 12H8"/></symbol>
+  <symbol id="i-shows" viewBox="0 0 24 24"><path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M8.5 8.5h12v12h-12zM15.5 8.5v-5h-12v12h5"/></symbol>
+</svg>
+
+<div id="gate">
+  <button id="open" type="button" disabled>
+    <span class="tag">Nonstop Afrobeats videos</span>
+    <span class="name">Nxt Up</span>
+    <span class="go">
+      <span class="disc"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span>
+      <span><b id="openLabel">Loading</b><span id="first"></span></span>
+    </span>
+  </button>
+  <p>Videos play in YouTube's own player. By watching you agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+</div>
+
+<div id="app">
+<header>
+  <a class="logo" href="./">Nxt Up</a>
+  <button id="back" type="button"><svg class="ic" aria-hidden="true"><use href="#i-shows"/></svg>All shows</button>
+  <h1 id="where" tabindex="-1">Pick a show</h1>
+</header>
+<p id="notice" class="notice" role="status" hidden></p>
+
+<div class="boxes" id="home">
+  <button type="button" data-show="channel"><b>Nonstop</b><span>New Afrobeats videos, back to back</span><i class="art tri"></i></button>
+  <button type="button" data-show="three"><b>Today's three</b><span>Our picks for today</span><i class="art">3</i></button>
+  <button type="button" data-show="countdown"><b>Top 10</b><span>This week's countdown</span><i class="art">10</i></button>
+  <button type="button" data-show="spotlight"><b>Spotlight</b><span></span><i class="art spotart"></i></button>
+</div>
+
+<main id="page">
+  <section class="stage" aria-label="Now playing">
+    <div class="screen"><div id="player"></div></div>
+    <div class="now">
+      <div class="song">
+        <p id="show" class="show"></p>
+        <h2 id="title"></h2>
+        <p id="artist"></p>
+      </div>
+      <button id="main" class="main" type="button" disabled><svg class="ic" aria-hidden="true"><use id="mainIcon" href="#i-play"/></svg><span id="mainLabel">Loading</span></button>
+    </div>
+    <div class="acts" id="acts">
+      <div class="votes" role="group" aria-label="Vote on this video">
+        <button id="keep" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-keep"/></svg><span id="keepLabel">Keep it</span></button>
+        <button id="drop" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>Drop it</button>
+      </div>
+      <button id="share" type="button"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+    </div>
+    <p id="said" class="said" role="status"></p>
+  </section>
+
+  <!-- Each page shows only the panel that belongs to its show. -->
+  <section class="side next" data-for="channel">
+    <h2>Up next</h2>
+    <ol id="queue" class="dark"></ol>
+  </section>
+
+  <section class="side" data-for="three">
+    <h2>Why we picked them</h2>
+    <div id="picks" class="lite"></div>
+  </section>
+
+  <section class="side" data-for="countdown">
+    <h2>This week's chart</h2>
+    <p id="chartnote" class="chartnote"></p>
+    <ol id="ten" class="lite"></ol>
+  </section>
+
+  <section class="side next" data-for="spotlight">
+    <h2 id="who" class="who"></h2>
+    <p id="about"></p>
+    <ol id="spotlist" class="dark"></ol>
+  </section>
+</main>
+
+<section class="check" data-for="channel">
+  <details id="check">
+    <summary>Phone check <span id="score">0 of 10 in a row</span></summary>
+    <p>For testing only. Start the channel, then use Next video or let songs finish. It counts how many play in a row, with sound, without you touching the video itself.</p>
+    <pre id="log">Nothing played yet.</pre>
+    <button id="copy" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span id="copyLabel">Copy results</span></button>
+  </details>
+</section>
+
+<footer>
+  <p>Videos play in YouTube's own player, from the artists' and labels' channels. By watching you agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. YouTube may collect data as described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+  <p>This is a private test. <span id="privacy">Your votes and phone check stay in this browser and are not sent to us.</span></p>
+</footer>
+</div>
+<script src="videos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
