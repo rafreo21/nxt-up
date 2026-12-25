@@ -21,6 +21,7 @@ const playable = v => !broken.has(v.id) && votes[v.id] !== "drop";
 // carries on from the video it was on before the show started.
 const SPOT = window.SPOTLIGHT;
 let TEN = window.TOP10.map(byId); // our own order until votes come in
+const SERVICES = { spotify: "Spotify", applemusic: "Apple Music", youtubemusic: "YouTube Music", soundcloud: "SoundCloud", amazonmusic: "Amazon Music" };
 const three = { name: "Today's three", items: PICKS.map(p => byId(p.id)) };
 const countdown = { name: "Top 10", items: [...TEN].reverse(), tag: v => `No. ${TEN.indexOf(v) + 1}` };
 const spotlight = { name: "Spotlight", items: SPOT.videos.map(byId).filter(Boolean) };
@@ -149,6 +150,13 @@ function drawShows() {
   drawTen();
   document.querySelector("[data-show=spotlight] span").textContent = "New artist: " + SPOT.name;
   $("who").textContent = SPOT.name; $("about").textContent = SPOT.about;
+  $("links").replaceChildren(...Object.keys(SERVICES).filter(k => SPOT.links[k]).map(k => {
+    const li = document.createElement("li"), a = document.createElement("a");
+    a.href = SPOT.links[k]; a.target = "_blank"; a.rel = "noopener";
+    a.innerHTML = `<svg aria-hidden="true"><use href="#s-${k}"/></svg>${SERVICES[k]}`;
+    a.setAttribute("aria-label", `${SPOT.name} on ${SERVICES[k]}, opens a new tab`);
+    li.append(a); return li;
+  }));
   $("spotlist").replaceChildren(...spotlight.items.map(v => {
     const li = document.createElement("li");
     li.append(songButton(v, { from: spotlight })); return li;

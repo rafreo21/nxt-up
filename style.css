@@ -95,6 +95,10 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 .heart .ic{width:20px;height:20px}
 .who{font-size:clamp(44px,4.4vw,60px);font-weight:900;font-stretch:112%;letter-spacing:-.04em;line-height:.9;color:var(--y);margin:2px 0 14px}
 #about{color:#e9dfc8;font-size:16px;margin-bottom:14px}
+/* The artist's own profiles. */
+.links{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.links a{display:flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid #6b6047;border-radius:6px;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap}
+.links svg{flex:none;width:17px;height:17px;fill:currentColor}
 #spotlist{list-style:none;padding:0;margin:0 -20px -8px}
 .onnow{display:none;flex:none;font-size:14px;font-weight:800}
 .row[aria-current] .onnow{display:block}
@@ -166,6 +170,7 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .boxes button:hover:not(:disabled){background:var(--w);color:var(--k)}
   .boxes button:hover:not(:disabled) .art{color:var(--k)}
   #back:hover{background:var(--w)}
+  .links a:hover{background:var(--y);border-color:var(--y);color:var(--k)}
   .logo:hover{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:4px}
   :is(footer,#gate) a:hover{color:var(--y);text-decoration-thickness:2px}
   summary:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
@@ -180,16 +185,16 @@ button:active:not(:disabled){transform:translateY(2px)}
 .boxes button:active:not(:disabled){transform:scale(.99)}
 .row:focus-visible,.boxes button:focus-visible{outline-offset:-6px}
 .boxes button:focus-visible{outline-color:var(--y)}
-.dark .row:focus-visible{outline-color:var(--y)}
+.links a:focus-visible,.dark .row:focus-visible{outline-color:var(--y)}
 .dark .row:focus-visible:hover{outline-color:var(--k)}
 .lite .row:focus-visible:hover{outline-color:var(--y)}
 #open:focus-visible{outline-color:var(--y);outline-offset:-8px}
 :is(footer,#gate) a:focus-visible{outline-color:var(--y)}
 /* Fingers need a bigger target than a mouse pointer. */
-@media(pointer:coarse){button,.undo{min-height:44px}.main{min-height:48px}}
+@media(pointer:coarse){button,.undo,.links a{min-height:44px}.main{min-height:48px}}
 @media(prefers-reduced-motion:no-preference){
   html{scroll-behavior:smooth}
-  button,footer a{transition:background-color .12s,color .12s,border-color .12s}
+  button,.links a,footer a{transition:background-color .12s,color .12s,border-color .12s}
   .warming #gate>*{visibility:hidden}
   .warming #gate::after{content:"";position:fixed;left:0;right:0;top:50vh;height:4px;margin-top:-2px;background:var(--w);animation:line .24s cubic-bezier(.2,.8,.2,1) both}
   .open #app{animation:picture .34s cubic-bezier(.2,.7,.2,1) backwards}

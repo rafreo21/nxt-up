@@ -5,7 +5,7 @@ A web channel for new Afrobeats videos, made for the UK. It switches on like an 
 - **Nonstop**: videos back to back.
 - **Today's three**: three daily picks and why they were picked.
 - **Top 10**: a weekly countdown, ordered by fan votes.
-- **Spotlight**: one new artist each week.
+- **Spotlight**: one new artist each week, always with links to their own music profiles.
 
 Videos play in YouTube's own player. This is a test version.
 
