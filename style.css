@@ -165,9 +165,7 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 .row[aria-current] .onnow{display:block}
 .play i{display:none}
 .row[aria-current] .play{display:flex;align-items:flex-end;justify-content:space-between;background:none;clip-path:none;opacity:1}
-.row[aria-current] .play i{display:block;width:4px;height:100%;background:var(--red);transform-origin:bottom;transform:scaleY(.55)}
-.row[aria-current] .play i:nth-child(2){transform:none}
-.row[aria-current] .play i:nth-child(3){transform:scaleY(.75)}
+.row[aria-current] .play i{display:block;width:4px;height:100%;background:rgb(21 18 12/.5);transform-origin:bottom;transform:scaleY(.2)}
 .row[aria-current],#ten li:has([aria-current]){background:var(--w);color:var(--k)}
 .row[aria-current] .by{color:var(--k)}
 .lite .row,#ten li{border-radius:8px}
@@ -246,7 +244,7 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   #ten li:has(.row:hover:not(:disabled)) .count{color:inherit}
   .row[aria-current]:hover:not(:disabled) .by{color:inherit}
   .row:hover:not(:disabled):not([aria-current]) .play{opacity:1;transform:translateX(4px)}
-  .lite .row[aria-current]:hover:not(:disabled) .play i,#ten .row[aria-current]:hover .play i{background:var(--y)}
+  .lite .row[aria-current]:hover:not(:disabled) .play i,#ten .row[aria-current]:hover .play i{background:rgb(255 250 240/.6)}
   .dark .row:hover:not(:disabled) .by{color:var(--k)}
   .row:hover::before,li:hover+li .row::before,article:hover+article .row::before{visibility:hidden}
   #open:hover:not(:disabled){background:none;color:inherit}
@@ -288,13 +286,9 @@ button:active:not(:disabled){transform:translateY(2px)}
   .open #app{animation:picture .34s cubic-bezier(.2,.7,.2,1) backwards}
   .disc{transition:transform .16s ease-out,background-color .12s}
   .play{transition:transform .16s ease-out,opacity .12s}
-  .row[aria-current] .play i{animation:bars .9s ease-in-out infinite alternate}
-  .row[aria-current] .play i:nth-child(2){animation-duration:.65s}
-  .row[aria-current] .play i:nth-child(3){animation-duration:.8s}
 }
 @keyframes line{from{transform:scaleX(0)}}
 @keyframes picture{from{clip-path:inset(calc(50vh - 2px) 0 calc(100% - 50vh - 2px) 0);filter:brightness(1.15)}to{clip-path:inset(0);filter:none}}
-@keyframes bars{from{transform:scaleY(.3)}to{transform:none}}
 /* ---- Privacy page: plain reading on cream */
 .paper{background:var(--w)}
 .paper main{display:block;max-width:680px;margin:0 auto;padding:28px 20px 64px}

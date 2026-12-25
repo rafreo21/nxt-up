@@ -18,7 +18,7 @@ const page = ({ subject, peek, headline, body, button, link, stop }) => ({
 </td></tr>
 <tr><td style="padding:22px 24px 8px;${TEXT}">${body}</td></tr>
 <tr><td style="padding:12px 24px 30px"><a href="${safe(link)}" style="display:inline-block;background:#15120c;color:#fffaf0;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;text-decoration:none;padding:14px 22px;border-radius:6px">${safe(button)}</a></td></tr>
-<tr><td style="background:#15120c;padding:16px 24px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#c9bfa8">You asked Nxt Up for these emails. Never more than two a week.<br><a href="${safe(stop)}" style="color:#fffaf0">Stop these emails</a> &nbsp; <a href="${SITE}privacy.html" style="color:#fffaf0">What we keep and why</a></td></tr>
+<tr><td style="background:#15120c;padding:16px 24px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#c9bfa8">You asked Nxt Up for these emails. Never more than two a week.<br>Nxt Up is run by ehllo Ltd. Questions? <a href="mailto:support@ehllo.io" style="color:#fffaf0">support@ehllo.io</a><br><a href="${safe(stop)}" style="color:#fffaf0">Stop these emails</a> &nbsp; <a href="${SITE}privacy.html" style="color:#fffaf0">What we keep and why</a></td></tr>
 </table></td></tr></table></body></html>`
 });
 const para = s => `<p style="margin:0 0 14px">${s}</p>`;

@@ -271,6 +271,37 @@ async function pickNext(a) {
     $("picked").textContent = "Your pick did not go through. Try again.";
   }
 }
+// ---- The bars on the song that is on. YouTube does not let a page hear the sound, so they follow the
+// video's own clock: they move only while it moves, and drop when it pauses, loads or shows an advert.
+// The same moment of a song always gives the same shape. They jump up fast and fall slowly, like a meter.
+const calm = matchMedia("(prefers-reduced-motion:reduce)");
+const levels = [.2, .2, .2];
+let clock = 0, clockAt = 0, barsOn = 0;
+const wobble = (seed, x) => { // smooth and uneven, never repeating on a beat
+  const at = n => { const s = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const n = Math.floor(x), f = x - n;
+  return at(n) + (at(n + 1) - at(n)) * f * f * (3 - 2 * f);
+};
+function moveBars() {
+  if (barsOn) return;
+  clockAt = 0; clock = player.getCurrentTime();
+  barsOn = requestAnimationFrame(function step(now) {
+    const t = player.getCurrentTime(), playing = player.getPlayerState() === YT.PlayerState.PLAYING;
+    if (t !== clock) { clock = t; clockAt = now; }
+    const since = now - clockAt, moving = playing && clockAt && since < 700;
+    const seed = [...current.id].reduce((n, c) => n * 31 + c.charCodeAt(0) & 65535, 7) / 100;
+    levels.forEach((was, i) => {
+      const at = clock + since / 1000, speed = [2.6, 4.1, 5.7][i];
+      const goal = !moving ? .2 : calm.matches ? [.55, 1, .75][i]
+        : .2 + .8 * (.65 * wobble(seed + i, at * speed) + .35 * wobble(seed + i + 9, at * speed * 2.3)) ** 1.3;
+      levels[i] += (goal - was) * (goal > was ? .45 : .14);
+    });
+    document.querySelectorAll(".row[aria-current] .play i").forEach((bar, i) => { bar.style.transform = `scaleY(${levels[i % 3].toFixed(3)})`; });
+    // Rest once everything has settled. Playing again starts it.
+    barsOn = playing || levels.some(l => l > .21) ? requestAnimationFrame(step) : 0;
+  });
+}
+
 function drawPicks() {
   $("pickday").textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long" }).format(new Date()) + ". Three new ones tomorrow.";
   $("picks").replaceChildren(...PICKS.filter(p => byId(p.id)).map(p => {
@@ -335,7 +366,7 @@ window.onYouTubeIframeAPIReady = () => {
           if (first) heard.set(current, ++plays);
           if (first || lastLogged !== current.id) record(first ? "started by tap" : advancing ? "auto" : "tap", true);
           advancing = false;
-          keepAwake(); draw();
+          keepAwake(); draw(); moveBars();
         }
         if (data === YT.PlayerState.ENDED) ended();
       },
