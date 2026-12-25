@@ -483,7 +483,8 @@ async function paint(v, place, called, on = canvas) {
   if ("fontStretch" in c) c.fontStretch = "expanded";
   c.textBaseline = "alphabetic";
   c.fillStyle = Y; c.fillRect(0, 0, W, H);
-  c.fillStyle = K; c.fillRect(0, H - 250, W, 250);
+  const strip = called ? 170 : 250;
+  c.fillStyle = K; c.fillRect(0, H - strip, W, strip);
   text(called ? "I called it" : "I voted for", M, 165, 800, 64, K, -.02);
   let size = 230, lines;
   do { size -= 8; lines = wrap(v.title, 900, size, -.04); } while (size > 70 && (lines.length > 3 || !fits(lines) || lines.length * size > 560));
@@ -495,14 +496,14 @@ async function paint(v, place, called, on = canvas) {
   for (const l of by) { text(l, M, y, 700, small, K, -.01); y += small * 1.2; }
   if (called) {
     const badge = Object.assign(new Image(), { src: "badge-black.webp" });
-    try { await badge.decode(); c.drawImage(badge, W - M - 290, 775, 320, 320); } catch {}
-    text("My vote came before", M, H - 388, 700, 42, K); text("it reached the Top 10", M, H - 335, 700, 42, K);
+    try { await badge.decode(); c.drawImage(badge, W - M - 310, 800, 350, 350); } catch {}
+    text("My vote came before", M, H - 308, 700, 42, K); text("it reached the Top 10", M, H - 255, 700, 42, K);
   } else if (place) {
     text(`No. ${place}`, M, H - 330, 900, 150, K, -.05);
     const x = M + c.measureText(`No. ${place}`).width + 34;
     text("on the fans'", x, H - 388, 700, 42, K); text("Top 10 this week", x, H - 335, 700, 42, K);
   }
-  text("Who gets your vote?", M, H - 145, 800, 58, Y, -.02);
+  if (!called) text("Who gets your vote?", M, H - 145, 800, 58, Y, -.02);
   text(location.host, M, H - 75, 600, 38, "#fffaf0");
   text("Nxt Up", W - M - (font(900, 60), c.measureText("Nxt Up").width), H - 75, 900, 60, Y, -.03);
 }
