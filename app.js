@@ -187,17 +187,27 @@ function drawShows() {
   }));
 }
 // Artists' pictures come straight from Spotify each time. Spotify's rules: whole picture, nothing on
-// top, a link back, and no copy kept by us. They also ask for their logo, at 21px or more. That is on the
-// Spotify button in the artist's links, and in the line under the three choices, so keep both.
-// If a picture does not arrive, the page does without.
+// top, a link back, and no copy kept by us. They also ask for their logo, at 21px or more. Raf wants it
+// under each of the three choices, but not under the main picture, where the Spotify button below has it.
+// Spotify misses a request now and then, so try a few times. Until one arrives, the first letter stands in.
 function photo(link, artist) {
-  link.hidden = true; link.href = artist.links.spotify; link.target = "_blank"; link.rel = "noopener";
-  link.className = "photo";
-  link.innerHTML = '<img alt="" width="150" height="150"><span>Photo: Spotify</span>';
-  const img = link.firstChild;
-  img.alt = artist.name; img.onload = () => { link.hidden = false; };
-  fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(artist.links.spotify)).then(r => r.json())
-    .then(d => { if (d.thumbnail_url?.startsWith("https://")) img.src = d.thumbnail_url; }).catch(() => {});
+  link.hidden = false; link.href = artist.links.spotify; link.target = "_blank"; link.rel = "noopener";
+  link.className = "photo"; link.setAttribute("aria-label", `${artist.name} on Spotify`);
+  link.innerHTML = '<span class="pic"><b aria-hidden="true"></b></span><span class="from"><svg aria-hidden="true"><use href="#s-spotify"/></svg>Photo: Spotify</span>';
+  link.querySelector("b").textContent = artist.name[0];
+  const box = link.firstChild;
+  (async () => {
+    for (let go = 0; go < 4 && box.isConnected; go++) {
+      if (go) await new Promise(r => setTimeout(r, 800 * 2 ** go));
+      try {
+        const { thumbnail_url: url } = await (await fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(artist.links.spotify))).json();
+        if (!url?.startsWith("https://")) continue;
+        const img = Object.assign(new Image(), { src: url, alt: artist.name });
+        await img.decode();
+        box.replaceChildren(img); link.classList.add("in"); return;
+      } catch {}
+    }
+  })();
   return link;
 }
 let photographed = "";

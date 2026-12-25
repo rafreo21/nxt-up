@@ -124,18 +124,22 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 .bio #about{flex:1;margin:0}
 .photo{flex:none;width:150px;text-decoration:none;color:#e2d7bd;font-size:13px;font-weight:600;line-height:1.2}
 .photo img{display:block;width:100%;height:auto;border-radius:4px}
-.photo span{display:block;margin-top:8px;text-decoration:underline;text-underline-offset:3px}
+.pic{display:block}
+.pic b{display:grid;place-items:center;aspect-ratio:1;border-radius:4px;background:var(--y);color:var(--k);font-size:72px;font-weight:900;font-stretch:118%;line-height:1}
+.from{display:block;margin-top:8px;text-decoration:underline;text-underline-offset:3px;visibility:hidden}
+.from svg{display:none;flex:none;width:21px;height:21px;fill:currentColor}
+.photo.in .from{visibility:visible}
 /* Picking next week's artist sits under the video, beside this week's artist. */
 .poll{grid-column:1;padding-top:28px}
 #choices{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 #choices li{display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--w);border-radius:8px}
 #choices li>div:not(.cardacts){flex:1}
 /* Some pictures are taller than wide. Fit the whole of each in the same space so the names line up. */
-#choices .photo{width:120px;height:120px}
-#choices .photo img{width:auto;max-width:100%;max-height:100%}
-#choices .photo span{display:none}
-.credit{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:13px;font-weight:600}
-.credit svg{width:21px;height:21px}
+#choices .photo{width:120px;color:inherit;font-size:12px}
+#choices .pic{height:120px}
+#choices .pic img{width:auto;max-width:100%;max-height:100%}
+#choices .from{display:flex;align-items:center;gap:6px;text-decoration:none}
+#choices .from svg{display:block}
 #choices h3{margin:0;font-size:20px;font-weight:850;font-stretch:108%;line-height:1.15}
 #choices p{font-size:15px;line-height:1.35;margin-top:4px}
 #choices .tally{font-weight:700}
@@ -203,8 +207,8 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .poll{padding:24px 16px 0}
   #choices{grid-template-columns:1fr}
   #choices li{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:start}
-  #choices .photo{width:96px;height:96px;grid-row:1/span 2}
-  #choices .photo[hidden]~*{grid-column:1/-1}
+  #choices .photo{width:96px;grid-row:1/span 2}
+  #choices .pic{height:96px}
   .dark .row{padding-inline:16px}
   .next ol{margin-inline:-16px!important}
   header{padding:10px 16px}
