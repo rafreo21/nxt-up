@@ -276,7 +276,7 @@ async function pickNext(a) {
 // The same moment of a song always gives the same shape. They jump up fast and fall slowly, like a meter.
 const calm = matchMedia("(prefers-reduced-motion:reduce)");
 const levels = [.2, .2, .2];
-let clock = 0, clockAt = 0, barsOn = 0;
+let clock = 0, clockAt = 0, barsOn = 0, frameAt = 0;
 const wobble = (seed, x) => { // smooth and uneven, never repeating on a beat
   const at = n => { const s = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return s - Math.floor(s); };
   const n = Math.floor(x), f = x - n;
@@ -284,17 +284,18 @@ const wobble = (seed, x) => { // smooth and uneven, never repeating on a beat
 };
 function moveBars() {
   if (barsOn) return;
-  clockAt = 0; clock = player.getCurrentTime();
+  clockAt = 0; clock = player.getCurrentTime(); frameAt = performance.now();
   barsOn = requestAnimationFrame(function step(now) {
     const t = player.getCurrentTime(), playing = player.getPlayerState() === YT.PlayerState.PLAYING;
     if (t !== clock) { clock = t; clockAt = now; }
+    const gap = Math.max(0, now - frameAt); frameAt = now; // so slow screens move at the same speed
     const since = now - clockAt, moving = playing && clockAt && since < 700;
     const seed = [...current.id].reduce((n, c) => n * 31 + c.charCodeAt(0) & 65535, 7) / 100;
     levels.forEach((was, i) => {
       const at = clock + since / 1000, speed = [2.6, 4.1, 5.7][i];
       const goal = !moving ? .2 : calm.matches ? [.55, 1, .75][i]
         : .2 + .8 * (.65 * wobble(seed + i, at * speed) + .35 * wobble(seed + i + 9, at * speed * 2.3)) ** 1.3;
-      levels[i] += (goal - was) * (goal > was ? .45 : .14);
+      levels[i] += (goal - was) * (1 - Math.exp(-gap / (goal > was ? 28 : 110)));
     });
     document.querySelectorAll(".row[aria-current] .play i").forEach((bar, i) => { bar.style.transform = `scaleY(${levels[i % 3].toFixed(3)})`; });
     // Rest once everything has settled. Playing again starts it.
