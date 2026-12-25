@@ -23,7 +23,7 @@
     try {
       res = await fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, do: job, voter }) });
       answer = await res.json();
-    } catch { throw new Error("That did not go through. Try again."); }
+    } catch { throw new Error("That did not work. Try again."); }
     if (!res.ok) throw Object.assign(new Error(answer.error), { status: res.status });
     data = answer; return answer;
   }
@@ -47,12 +47,7 @@
     };
     return show;
   }
-  async function send(link, text, b) {
-    const phone = matchMedia("(pointer:coarse)").matches && !!navigator.share, label = b.querySelector("span");
-    if (phone) { try { await navigator.share({ text, url: link }); } catch {} return; }
-    try { await navigator.clipboard.writeText(`${text} ${link}`); label.textContent = "Copied"; } catch { label.textContent = link; }
-  }
-  const link = (kind, id) => `${location.origin}${location.pathname}?${kind}=${id}`;
+  const link = (kind, id) => `${location.origin}/${kind}/${id}`;
 
   // ---- Battles
   let picking = "", chosen = [], first = store.get("name", ""), many = 15, open = null, invite = null;
@@ -61,7 +56,7 @@
     const grid = make("div", "pick3"), note = p("", "chartnote"), go = button(label, () => drawBattle.after(act), { main: true });
     const list = [...new Set([...pool().slice(0, many), ...chosen.map(byId)])];
     const mark = () => {
-      note.textContent = chosen.length === 3 ? "That's your three." : `${chosen.length} of 3 picked.`;
+      note.textContent = `${chosen.length} of 3`;
       go.disabled = chosen.length !== 3;
       for (const b of grid.children) { const on = chosen.includes(b.dataset.id); b.setAttribute("aria-pressed", on); b.disabled = !on && chosen.length === 3; }
     };
@@ -74,17 +69,17 @@
     note.setAttribute("role", "status"); mark();
     const input = Object.assign(make("input"), { value: first, maxLength: 20, autocomplete: "given-name", name: "given-name" });
     input.addEventListener("input", () => { first = input.value; });
-    const more = many < ALL.length && button("Show more songs", () => { many += 15; drawBattle(); });
-    const f = fields(field("Your first name", input)); f.classList.add("one");
-    return [grid, note, more && acts(more), f, p(`${seen} You must be 13 or over.`, "small"),
-      acts(go, button("Not now", () => { picking = ""; chosen = []; invite = null; drawBattle(); }))];
+    const more = many < ALL.length && button("More songs", () => { many += 15; drawBattle(); });
+    const f = fields(field("First name", input)); f.classList.add("one");
+    return [grid, note, more && acts(more), f, p(`${seen} For 13 and over.`, "small"),
+      acts(go, button("Cancel", () => { picking = ""; chosen = []; invite = null; drawBattle(); }))];
   }
   function side(title, songs, total, leads) {
     const d = make("div", "side3" + (leads ? " leads" : "")), list = make("ol");
     d.append(make("h3", "", title), p(count(total, "point"), "total"));
     list.append(...songs.map(s => {
       const li = make("li"), v = byId(s.id);
-      li.append(make("b", "", v?.title || "A song that has left"), make("span", "", s.place ? `No. ${s.place}, ${count(s.points, "point")}` : "Not in the Top 10, 0 points"));
+      li.append(make("b", "", v?.title || "A song that has left"), make("span", "", s.place ? `No. ${s.place}` : "Outside"), make("i", "", s.points));
       return li;
     }));
     d.append(list); return d;
@@ -94,19 +89,19 @@
   function battleView() {
     if (invite?.state === "invite") {
       const who = invite.friend.name || "A friend";
-      return [`${who} thinks they can beat you`, p(`${who} has picked three songs. Pick yours to see them. Whoever's songs finish higher in the chart wins.`),
+      return [`${who} challenged you`, p("Pick 3 songs. Highest in the chart wins."),
         ...picker("Take the battle", async () => {
           const { id } = await call("take", { id: invite.id, name: first, songs: chosen });
           store.set("name", first.trim()); open = id; invite = null; chosen = [];
-        }, `${who} will see your first name.`)];
+        }, `${who} sees your name.`)];
     }
-    if (picking === "new") return ["Pick your Top 3", p("Your friend won't see your songs until they've picked theirs."),
+    if (picking === "new") return ["Pick 3 songs",
       ...picker("Get my link", async () => {
         const { id } = await call("challenge", { name: first, songs: chosen });
         store.set("name", first.trim()); open = id; picking = ""; chosen = [];
-      }, "Anyone you give the link to can see your first name.")];
-    const lost = invite && { taken: "Someone else has already taken that battle.", gone: "That battle has finished or the link has expired." }[invite.state];
-    if (!data.battles.length) return ["Beat a friend", lost && p(lost), p("Pick three songs each. Whoever's songs finish higher this week wins."), acts(button("Pick my Top 3", begin, { main: true }))];
+      }, "Friends with your link see your name.")];
+    const lost = invite && { taken: "Someone else took that battle.", gone: "That battle has ended." }[invite.state];
+    if (!data.battles.length) return ["Beat a friend", lost && p(lost), p("3 songs each. Highest in the chart wins."), acts(button("Pick 3 songs", begin, { main: true }))];
     const b = data.battles.find(b => b.id === open) || data.battles[0], who = b.friend?.name || "Your friend";
     const tabs = data.battles.length > 1 && make("div", "kinds");
     if (tabs) {
@@ -114,15 +109,14 @@
       tabs.append(...data.battles.map(x => button(x.friend ? x.friend.name || "Friend" : "Waiting", () => { open = x.id; drawBattle(); }, { on: x === b })));
     }
     const fresh = button("New battle", begin);
-    if (b.state === "open") return ["Challenge a friend", lost && p(lost), tabs, p("Your three are locked in. Send this link to one friend. The battle starts when they pick theirs."), songsLine(b.songs),
-      acts(button(matchMedia("(pointer:coarse)").matches && navigator.share ? "Send the link" : "Copy link",
-        e => send(link("battle", b.id), "I've picked my Top 3 on Nxt Up. Think yours can beat it?", e.currentTarget), { main: true, ic: "copy" }), fresh)];
+    if (b.state === "open") return ["Send it to a friend", lost && p(lost), tabs, songsLine(b.songs),
+      acts(button("Share", e => shareIt(e.currentTarget, "I've picked my Top 3 on Nxt Up. Think yours can beat it?", link("battle", b.id)), { main: true, ic: "share" }), fresh)];
     const you = sum(b.songs), them = sum(b.friend.songs), over = b.state === "over", soon = b.state === "soon";
-    const title = soon ? `You and ${who} start on Monday` : you === them ? (over ? "It's a draw" : "You're level")
+    const title = soon ? `You and ${who}` : you === them ? (over ? "It's a draw" : "You're level")
       : over ? (you > them ? `You beat ${who}` : `${who} won`) : you > them ? "You're ahead" : `${who} is ahead`;
     const two = make("div", "versus"); two.append(side("You", b.songs, you, !soon && you > them), side(who, b.friend.songs, them, !soon && them > you));
-    return [title, lost && p(lost), tabs, p(over ? "The week is over." : soon ? "This is where your songs are now. The chart starts again on Monday." : "Songs can still move. It ends on Sunday at midnight."), two,
-      acts(over ? button("Ask for a rematch", begin, { main: true }) : button("Vote for my songs", () => {
+    return [title, lost && p(lost), tabs, p(over ? "Finished" : soon ? "Starts Monday" : "Ends Sunday"), two,
+      acts(over ? button("Rematch", begin, { main: true }) : button("Vote for my songs", () => {
         const hearts = b.songs.map(s => document.querySelector(`#ten .heart[data-id="${s.id}"]`)).filter(Boolean);
         const to = hearts.find(h => h.getAttribute("aria-pressed") !== "true") || hearts[0] || $("ten").querySelector(".heart");
         to.scrollIntoView({ block: "center", behavior: "smooth" }); to.focus({ preventScroll: true });
@@ -143,9 +137,9 @@
   }
   function crewView() {
     const c = data.crew;
-    if (look && look.id !== c?.id) return [`Join ${look.name}?`, p(`${about(look)}. ${count(look.votes, "vote")} this week from ${count(look.fans, "fan")}. Your votes for ${look.artist} will count for the crew.`),
-      c && p(`You'll leave ${c.name}. You can only be in one crew.`),
-      acts(button("Join", () => drawCrew.after(async () => { await call("join", { id: look.id }); look = null; }), { main: true }), button("Not now", () => { look = null; drawCrew(); }))];
+    if (look && look.id !== c?.id) return [`Join ${look.name}?`, p(about(look)),
+      c && p(`You'll leave ${c.name}.`),
+      acts(button("Join", () => drawCrew.after(async () => { await call("join", { id: look.id }); look = null; }), { main: true }), button("Cancel", () => { look = null; drawCrew(); }))];
     if (starting) {
       const type = make("div", "kinds"); type.setAttribute("role", "group"); type.setAttribute("aria-label", "Kind of crew");
       type.append(...Object.entries(KINDS).map(([k, t]) => button(t, () => { kind = k; drawCrew(); }, { on: k === kind })));
@@ -153,11 +147,11 @@
       if (kind === "chat") { name = Object.assign(make("input"), { value: form.chat, maxLength: 30, placeholder: "Sunday Jollof", autocomplete: "off" }); name.addEventListener("input", () => { form.chat = name.value; }); }
       else name = choose(kind, PLACES[kind], `Choose your ${kind}`);
       return ["Start a crew", type, fields(field(kind === "chat" ? "Name" : `Your ${kind}`, name), field("Artist you back", choose("artist", artists, "Choose an artist"))),
-        p(kind === "chat" ? "Only people with your link can see the name." : `Everyone can see your ${kind} on the table, but not who is in it.`, "small"), c && p(`You'll leave ${c.name}. You can only be in one crew.`),
-        acts(button("Start it", () => drawCrew.after(async () => {
+        p(kind === "chat" ? "Only people with your link see the name." : "Everyone sees the crew, not who is in it.", "small"),
+        acts(button("Start", () => drawCrew.after(async () => {
           if (!form[kind].trim() || !form.artist) throw new Error(kind === "chat" ? "Add a name and choose an artist." : `Choose your ${kind} and an artist.`);
           await call("start", { kind, name: form[kind], artist: form.artist }); starting = false;
-        }), { main: true }), button("Not now", () => { starting = false; drawCrew(); }))];
+        }), { main: true }), button("Cancel", () => { starting = false; drawCrew(); }))];
     }
     const table = data.table.length ? make("ol", "crews") : null;
     table?.append(...data.table.map((t, i) => {
@@ -168,37 +162,30 @@
       return li;
     }));
     const start = () => { starting = true; drawCrew(); };
-    if (c) return [c.name, p(`${about(c)}. ${count(c.votes, "vote")} this week from ${count(c.fans, "fan")}${c.place ? `, No. ${c.place} of the unis and cities` : ""}. Every vote for ${c.artist} counts.`), table,
-      acts(button("Invite people", e => send(link("crew", c.id), `Join ${c.name} on Nxt Up. We're backing ${c.artist}.`, e.currentTarget), { main: true, ic: "share" }),
-        button("New crew", start), button("Leave", () => drawCrew.after(() => call("leave"))))];
-    return ["Crews", p("Get your group chat, uni or city behind one artist. Every vote for them counts for your crew."),
-      table || p("No uni or city has votes yet this week. Yours could be first.", "mine"), acts(button("Start a crew", start, { main: true }))];
+    if (c) return [c.name, p(`${about(c)}. ${count(c.votes, "vote")}, ${count(c.fans, "fan")}.`), table,
+      acts(button("Invite", e => shareIt(e.currentTarget, `Join ${c.name} on Nxt Up. We're backing ${c.artist}.`, link("crew", c.id)), { main: true, ic: "share" }),
+        button("Leave", () => drawCrew.after(() => call("leave"))))];
+    return ["Crews", p("Back an artist with your group chat, uni or city."),
+      table, acts(button("Start a crew", start, { main: true }))];
   }
   const drawCrew = panel("crew", crewView);
 
   // ---- The badge: your vote came while the song was outside the Top 10, and other fans then took it in.
-  const day = at => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long" }).format(new Date(at));
-  async function shareBadge(v, b) {
+  async function badgeCard(v) {
     const on = Object.assign(document.createElement("canvas"), { width: 1080, height: 1350 });
     await paint(v, 0, true, on);
-    const file = await new Promise(done => on.toBlob(x => done(new File([x], "i-called-it.png", { type: "image/png" })), "image/png"));
-    if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ text: `I voted for ${v.title} before it reached the Top 10. ${location.origin}${location.pathname}?v=${v.id}&vote`, files: [file] }); } catch {}
-      return;
-    }
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name }); a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    b.querySelector("span").textContent = "Saved";
+    return new Promise(done => on.toBlob(b => done(new File([b], "i-called-it.png", { type: "image/png" })), "image/png"));
   }
   function drawBadge() {
     const mine = data.called.map(c => ({ ...c, v: byId(c.song) })).filter(c => c.v), c = mine[0];
     $("called").hidden = !c;
     if (!c) return;
     const row = make("div", "called"), words = make("div");
-    const voted = day(c.voted), got = day(c.reached);
-    words.append(p(`You voted for ${c.v.title} ${voted === got ? "before it reached the Top 10 on " + got : `on ${voted}. It reached the Top 10 on ${got}`}.`));
-    if (mine.length > 1) words.append(p(`You've called ${mine.length} songs so far.`));
-    words.append(acts(button(matchMedia("(pointer:coarse)").matches ? "Share my badge" : "Save my badge", e => shareBadge(c.v, e.currentTarget), { ic: "share" })));
+    const save = button("", async () => saveFile(await badgeCard(c.v)), { ic: "save" });
+    save.className = "quiet"; save.title = "Save picture"; save.setAttribute("aria-label", "Save picture");
+    words.append(p(`You voted for ${c.v.title} before it hit the Top 10.`));
+    if (mine.length > 1) words.append(p(`${mine.length} called so far`));
+    words.append(acts(button("Share", async e => { const b = e.currentTarget; shareIt(b, `I voted for ${c.v.title} before it hit the Top 10.`, songUrl(c.v, true), await badgeCard(c.v)); }, { main: true, ic: "share" }), save));
     row.append(Object.assign(make("img"), { src: "badge-yellow.webp", width: 132, height: 132, alt: "" }), words);
     $("called").replaceChildren(make("h2", "", "You called it"), row);
   }

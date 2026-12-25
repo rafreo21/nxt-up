@@ -7,5 +7,15 @@
       "path": "/api/daily",
       "schedule": "0 4 * * *"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/s/:id",
+      "destination": "/api/link?kind=song&id=:id"
+    },
+    {
+      "source": "/:kind(battle|crew)/:id",
+      "destination": "/api/link?kind=:kind&id=:id"
+    }
   ]
 }

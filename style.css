@@ -2,7 +2,7 @@
 :root{--y:#f7b500;--k:#15120c;--w:#fffaf0;--red:#b3200a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;color:var(--k);font:500 17px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+body{margin:0;color:var(--k);font:400 17px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
 h1,h2,p,ol{margin:0}
 a{color:inherit}
 
@@ -17,12 +17,12 @@ body.open #app{display:flex;flex-direction:column;min-height:100vh;min-height:10
 body:not(.open) #app{position:absolute;inset:0;overflow:hidden;visibility:hidden}
 #gate{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;color:var(--w)}
 #open{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:24px;padding:24px clamp(20px,4vw,56px);border:0;border-radius:0;background:none;color:inherit;text-align:left;white-space:normal;opacity:1}
-.tag{font-size:17px;font-weight:600}
+.tag{font-size:17px;font-weight:400}
 .name{font-size:min(22.4vw,52vh);font-weight:900;font-stretch:118%;letter-spacing:-.05em;line-height:.85;color:var(--y);margin-left:-.04em;white-space:nowrap}
 /* Lifted off the bottom edge so it reads with the name, not with the small print. */
 .go{display:flex;align-items:center;gap:18px;margin-bottom:clamp(20px,11vh,120px)}
 .go b{display:block;font-size:24px;font-weight:850;line-height:1.15}
-#first{display:block;margin-top:4px;font-size:16px;font-weight:500;color:#e2d7bd}
+#first{display:block;margin-top:4px;font-size:16px;font-weight:400;color:#e2d7bd}
 .disc{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--y);color:var(--k)}
 .disc .ic{width:32px;height:32px}
 #open:disabled .disc{opacity:.45}
@@ -50,7 +50,7 @@ body:not([data-page=channel]) #drop{display:none}
 .boxes{display:grid;grid-template:1fr 1fr/1fr 1fr;gap:14px;max-width:1280px;margin:auto;padding:4px 20px 20px;min-height:440px}
 .boxes button{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;padding:clamp(18px,2.4vw,32px);border:0;border-radius:8px;background:var(--k);color:var(--w);text-align:left;white-space:normal}
 .boxes b{font-size:clamp(28px,4vw,56px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1}
-.boxes span{font-size:clamp(15px,1.4vw,19px);font-weight:500;line-height:1.3;max-width:17em}
+.boxes span{font-size:clamp(15px,1.4vw,19px);font-weight:400;line-height:1.3;max-width:17em}
 .art{position:absolute;right:clamp(16px,2.4vw,32px);bottom:clamp(16px,2.4vw,32px);color:var(--y);font-style:normal;font-size:clamp(96px,min(17vw,30vh),240px);font-weight:900;font-stretch:118%;letter-spacing:-.07em;line-height:.72;padding-right:.05em}
 .tri,.spotart{width:.72em;height:.72em;background:currentColor;padding:0}
 .tri{clip-path:polygon(4% 0,100% 50%,4% 100%)}
@@ -58,11 +58,11 @@ body:not([data-page=channel]) #drop{display:none}
 main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 32px;align-content:start;max-width:1280px;margin:auto;padding:0 20px 40px}
 .screen{box-sizing:content-box;background:#000;aspect-ratio:16/9;min-height:200px;width:100%;border-block:10px solid var(--k)}
 .screen iframe,#player{display:block;width:100%;height:100%;border:0}
-.notice{background:var(--k);color:var(--w);padding:12px 16px;font-weight:700}
+.notice{background:var(--k);color:var(--w);padding:12px 16px}
 .now{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:20px 0 16px}
 #title{font-size:clamp(30px,4.4vw,52px);font-weight:900;font-stretch:112%;line-height:1.02;letter-spacing:-.025em;overflow-wrap:break-word}
-.song p{font-size:20px;font-weight:600;margin-top:6px}
-.song .show{font-size:15px;font-weight:700;margin:0 0 6px}
+.song p{font-size:19px;margin-top:4px}
+.song .show{font-size:15px;margin:0 0 6px}
 button{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:15px;font-weight:700;line-height:1.2;min-height:38px;padding:6px 13px;border:1.5px solid var(--k);border-radius:6px;background:transparent;color:var(--k);cursor:pointer}
 .ic{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #i-play,#i-next{stroke:none}
@@ -80,15 +80,22 @@ body:not(.on) :is(.acts,.said){visibility:hidden}
 .card p{padding-right:36px;margin-bottom:12px;font-size:16px;line-height:1.35}
 .card p b{display:block;font-size:20px;font-weight:850;line-height:1.2}
 .cardacts{display:flex;flex-wrap:wrap;gap:8px}
+.quiet{width:44px;min-height:44px;padding:0;border-color:transparent;background:none}
+/* Where to share, on a browser without a share menu of its own. */
+.places{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%;margin-top:8px}
+.places a,.places button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 13px;border:1.5px solid var(--k);border-radius:6px;background:var(--w);color:var(--k);font-size:15px;font-weight:700;line-height:1.2;text-decoration:none}
+.places svg{width:17px;height:17px;fill:currentColor}
+.places svg.ic{fill:none}
+.acts{flex-wrap:wrap}
 /* The email step sits under the vote card, and is easy to pass by. */
 .card{flex-wrap:wrap}
 .card>.join,.card>.joined{flex:none;width:100%;border-top:2px solid var(--k);padding-top:14px}
-.card>.joined{margin:0;font-weight:700}
+.card>.joined{margin:0;padding-top:10px;border-top-width:1px;font-size:14px}
 .join h3{margin:0 0 4px;font-size:20px;font-weight:850;line-height:1.2}
 .join p{padding:0;font-size:15px}
 .fields{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-.fields label{flex:1 1 200px;font-size:14px;font-weight:700}
-.fields input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:500}
+.fields label{flex:1 1 200px;font-size:14px}
+.fields input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
 .join [aria-invalid]{border-color:var(--red);outline:1.5px solid var(--red)}
 .tick{display:flex;align-items:flex-start;gap:10px;min-height:32px;margin-bottom:12px;font-size:15px;line-height:1.35;cursor:pointer}
 .tick input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--k)}
@@ -122,7 +129,7 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 #about{color:#e9dfc8;font-size:16px;margin-bottom:14px}
 .bio{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
 .bio #about{flex:1;margin:0}
-.photo{flex:none;width:150px;text-decoration:none;color:#e2d7bd;font-size:13px;font-weight:600;line-height:1.2}
+.photo{flex:none;width:150px;text-decoration:none;color:#e2d7bd;font-size:13px;line-height:1.2}
 .photo img{display:block;width:100%;height:auto;border-radius:4px}
 .pic{display:block}
 .from{display:block;margin-top:8px;text-decoration:underline;text-underline-offset:3px}
@@ -140,7 +147,6 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 #choices .from svg{display:block}
 #choices h3{margin:0;font-size:20px;font-weight:850;font-stretch:108%;line-height:1.15}
 #choices p{font-size:15px;line-height:1.35;margin-top:4px}
-#choices .tally{font-weight:700}
 /* The artist's own profiles. */
 .links{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .links a{display:flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid #6b6047;border-radius:6px;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap}
@@ -148,16 +154,15 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 #spotlist{list-style:none;padding:0;margin:0 -20px -8px}
 
 /* A row in either list. The whole row is the button and runs to the panel's edge. */
-.row{white-space:normal;display:flex;align-items:center;justify-content:flex-start;gap:16px;font-size:inherit;font-weight:500;width:100%;text-align:left;border:0;border-radius:0;color:inherit;line-height:1.3;position:relative}
+.row{white-space:normal;display:flex;align-items:center;justify-content:flex-start;gap:16px;font-size:inherit;font-weight:400;width:100%;text-align:left;border:0;border-radius:0;color:inherit;line-height:1.3;position:relative}
 .words{flex:1}
 .words b,.words span{display:block}
 .words b{font-weight:800}
 .play{flex:none;width:14px;height:16px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);opacity:.45}
 .dark .row{padding:12px 20px}
-.dark .by{font-weight:500;color:#e2d7bd;font-size:15px}
+.dark .by{font-weight:400;color:#e2d7bd;font-size:15px}
 .lite .row{padding:14px 16px}
 #picks b{font-size:19px}
-#picks .by{font-weight:700}
 #picks .why{display:none;font-weight:400;font-size:14px;line-height:1.45;margin-top:4px}
 #picks .row[aria-current] .why{display:block}
 /* The song that is on: the whole row is filled, in every list, and moving bars take the play icon's
@@ -180,7 +185,7 @@ li+li .row::before,article+article .row::before{content:"";position:absolute;top
 .check{background:var(--w);padding:8px 20px}
 .check details{max-width:1240px;margin:auto}
 summary{padding:12px 0;font-weight:800;cursor:pointer}
-summary span{font-weight:500;margin-left:8px}
+summary span{font-weight:400;margin-left:8px}
 pre{font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#f0e6cf;padding:12px;margin:12px 0}
 .check button{margin-bottom:14px}
 footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height:1.4;padding:10px max(20px,calc(50% - 620px));display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 24px}
@@ -291,17 +296,17 @@ button:active:not(:disabled){transform:translateY(2px)}
 @keyframes line{from{transform:scaleX(0)}}
 @keyframes picture{from{clip-path:inset(calc(50vh - 2px) 0 calc(100% - 50vh - 2px) 0);filter:brightness(1.15)}to{clip-path:inset(0);filter:none}}
 /* ---- Battles, crews and the badge: under the video on the Top 10 page */
-#social{grid-column:1;padding-top:12px;display:grid;gap:14px}
+#social{grid-column:1;padding-top:12px}
+body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 .social{padding:18px;background:var(--w);border-radius:8px}
 .social>p{margin:6px 0 14px;font-size:16px}
 .pick3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .pick3 button{display:block;height:100%;padding:9px 11px;text-align:left;white-space:normal}
 .pick3 b,.pick3 span{display:block}
-.pick3 span{font-size:13px;font-weight:500}
+.pick3 span{font-size:13px;font-weight:400}
 .pick3+.chartnote{margin:0 0 12px}
 .social h2:focus{outline:none}
 .social .small{margin:0 0 14px;font-size:13px}
-.social .mine{font-weight:700}
 .social .fields{margin-top:14px}
 .social .fields.one label{flex:0 1 280px}
 .social .wrong{margin:12px 0 0;color:var(--red);font-weight:700}
@@ -311,20 +316,21 @@ button:active:not(:disabled){transform:translateY(2px)}
 .side3.leads{background:var(--y)}
 .side3 h3,div.called p{margin:0}
 .side3 h3{font-size:18px;font-weight:850}
-.total{font-size:clamp(26px,3vw,36px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1.1;margin:2px 0 10px}
+.total{white-space:nowrap;font-size:clamp(21px,3vw,36px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1.1;margin:2px 0 10px}
 .side3 ol,.crews{list-style:none;margin:0;padding:0}
-.side3 li{padding:7px 0;border-top:1px solid var(--k);line-height:1.3}
+.side3 li{position:relative;padding-right:28px!important;padding:7px 0;border-top:1px solid var(--k);line-height:1.3}
 .side3 b,.side3 li span,.crews b,.crews div span{display:block}
 .side3 li span,.crews div span{font-size:14px}
+.side3 i{position:absolute;right:0;top:50%;transform:translateY(-50%);font-style:normal;font-weight:850;font-size:18px}
 .crews{margin-bottom:14px}
 .crews li{display:flex;align-items:center;gap:10px;padding:9px 0;line-height:1.3}
 .crews li+li{border-top:1px solid var(--k)}
 .crews div{flex:1}
 .crews .us{background:var(--y);margin-inline:-10px;padding-inline:10px;border-radius:6px}
 .crews button{min-height:36px;padding:4px 12px;font-size:14px}
-.crews .n{flex:none;font-size:15px;font-weight:700}
+.crews .n{flex:none;font-size:15px}
 .kinds{display:flex;gap:8px;margin:12px 0}
-.fields select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:500}
+.fields select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
 div.called{display:flex;align-items:center;gap:18px;margin-top:12px}
 div.called p{margin-bottom:10px;font-size:16px}
 div.called img{flex:none;width:132px;height:132px;margin:-8px}
@@ -343,3 +349,6 @@ div.called img{flex:none;width:132px;height:132px;margin:-8px}
 .paper h2{margin:30px 0 8px}
 .paper p+p{margin-top:10px}
 .paper .logo{display:inline-block;visibility:visible;color:var(--k);font-size:24px}
+/* Sharing */
+@media(hover:hover){.places :is(a,button):hover{background:var(--k);color:var(--w)}.quiet:hover:not(:disabled){background:var(--y)}}
+.pick3{margin-top:12px}

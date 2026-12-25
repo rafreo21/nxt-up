@@ -150,51 +150,51 @@ window.CHANNEL = everything
 // Today's three. The site moves to the next three by itself each day, at midnight in the UK, and starts
 // again after the last. Every reason must be true on any day, so leave out chart places and "this week".
 const DAYS = [
-  [{ id: "8eP2y9CqhlQ", why: "Tanzania's Jux with Tiwa Savage and Shoday, for when you want more than Lagos." },
-   { id: "5ss6BhWFsP8", why: "Omah Lay heads home and brings Gunna along." },
-   { id: "m-w-Dj8ebvk", why: "Highlife from Flavour, who has carried the sound for years." }],
-  [{ id: "2ZTcvsdMR1c", why: "Ayra Starr and ZAYN. Lagos meets Bradford." },
+  [{ id: "8eP2y9CqhlQ", why: "Tanzania meets Lagos." },
+   { id: "5ss6BhWFsP8", why: "Omah Lay brings Gunna home." },
+   { id: "m-w-Dj8ebvk", why: "Highlife, done properly." }],
+  [{ id: "2ZTcvsdMR1c", why: "Lagos meets Bradford." },
    { id: "3g6deNjbuxs", why: "Blaqbonez calls in Asake." },
-   { id: "Osqf2uHZ-_k", why: "A newer name from Ghana. RCee brings Oseikrom Sikanii and Kelvin Black along." }],
-  [{ id: "ARtrZET7XSA", why: "Just Rema, no guests. Benji Allen directs." },
-   { id: "XTLh3XZeVs4", why: "Two Tanzanian stars on one song: Diamond Platnumz and Jux." },
-   { id: "g3uqE1JHlNU", why: "Tiwa Savage alone, with no guests needed." }],
-  [{ id: "rRjtTx49hkc", why: "Davido with Mayorkun, who came up on Davido's label, plus FOLA." },
-   { id: "H7dgjIR33dg", why: "Harmonize and Abigail Chams, two big voices from Tanzania." },
-   { id: "SOJpE1KMUbo", why: "London's Dave with Tems from Lagos. The UK and Nigeria in one song." }],
-  [{ id: "ksnN8PMf30I", why: "Victony opens the song up to Don Toliver and Summer Walker." },
-   { id: "7JLIK8Fno5o", why: "Two generations of Ghana: King Paluta with highlife singer Kwabena Kwabena." },
+   { id: "Osqf2uHZ-_k", why: "A newer name from Ghana." }],
+  [{ id: "ARtrZET7XSA", why: "Just Rema, no guests." },
+   { id: "XTLh3XZeVs4", why: "Two Tanzanian stars, one song." },
+   { id: "g3uqE1JHlNU", why: "Tiwa Savage, no guests." }],
+  [{ id: "rRjtTx49hkc", why: "Davido, Mayorkun and FOLA." },
+   { id: "H7dgjIR33dg", why: "Two big voices from Tanzania." },
+   { id: "SOJpE1KMUbo", why: "London meets Lagos." }],
+  [{ id: "ksnN8PMf30I", why: "Victony goes worldwide." },
+   { id: "7JLIK8Fno5o", why: "Two generations of Ghana." },
    { id: "OI2IBc5k5Tw", why: "London's Darkoo with Asake." }],
-  [{ id: "MS7I2kVp0bw", why: "Johnny Drille, Ayra Starr and Young Jonn, all on one song." },
-   { id: "QNc9wBfqjVs", why: "Ndewo is a greeting in Igbo. Phyno says it with Wande Coal." },
-   { id: "qScsIn8UCcM", why: "Young Jonn and Asake, with Focalistic flying the flag for South Africa." }],
-  [{ id: "3-MyZbca1Qc", why: "Davido, no guests, just the song." },
-   { id: "qCOsfkUKMfI", why: "Abigail Chams and Harmonize, the same pair as Lala. Pick your favourite." },
-   { id: "_4K5mtbg9uc", why: "Sarkodie with DopeNation, the twin brothers from Ghana." }],
-  [{ id: "ROFZ6p2hMKo", why: "Shoday and FOLA, two names from the new wave." },
-   { id: "KkDHSWq7XGw", why: "Jorja Smith from Walsall meets Wizkid from Lagos." },
-   { id: "j-3-aG2uYCU", why: "Omah Lay, from Port Harcourt to everywhere." }],
+  [{ id: "MS7I2kVp0bw", why: "Three stars, one song." },
+   { id: "QNc9wBfqjVs", why: "Ndewo is hello in Igbo." },
+   { id: "qScsIn8UCcM", why: "Nigeria meets South Africa." }],
+  [{ id: "3-MyZbca1Qc", why: "Davido, no guests." },
+   { id: "qCOsfkUKMfI", why: "The same pair as Lala." },
+   { id: "_4K5mtbg9uc", why: "All Ghana." }],
+  [{ id: "ROFZ6p2hMKo", why: "Two from the new wave." },
+   { id: "KkDHSWq7XGw", why: "Walsall meets Lagos." },
+   { id: "j-3-aG2uYCU", why: "Straight from Port Harcourt." }],
   [{ id: "w-Bbuvgeb20", why: "Teni and Olamide, side by side." },
-   { id: "fcnDmrtj6Sk", why: "Shakira and Burna Boy. Colombia meets Nigeria." },
-   { id: "lqsAq-8zzR4", why: "Two from Ghana: Lasmid and King Promise." }],
-  [{ id: "cLkk7Qn3QS0", why: "Adekunle Gold was once signed to Olamide's label. Here they are together again." },
-   { id: "5uZ25_etXHk", why: "Congo's Fally Ipupa with Wizkid." },
-   { id: "GtTL76wmp7U", why: "Joeboy, with a title that needs no explaining." }],
-  [{ id: "AdAB6oyq_II", why: "Davido hands half the song to NO11." },
-   { id: "FMFOowX0IIs", why: "Patoranking and Ruger, for anyone who likes their Afrobeats with some dancehall." },
-   { id: "ORKLOxIFRbc", why: "Abigail Chams from Tanzania, who sings in English, Swahili and French." }],
-  [{ id: "k1-LohO42UA", why: "Young Jonn started out as a producer. Now the voice is out front." },
-   { id: "AUbqzuTARpo", why: "Sarkodie and Shatta Wale, two giants of Ghanaian music." },
+   { id: "fcnDmrtj6Sk", why: "Colombia meets Nigeria." },
+   { id: "lqsAq-8zzR4", why: "Two from Ghana." }],
+  [{ id: "cLkk7Qn3QS0", why: "Old label mates, back together." },
+   { id: "5uZ25_etXHk", why: "Congo meets Nigeria." },
+   { id: "GtTL76wmp7U", why: "Joeboy, no guests." }],
+  [{ id: "AdAB6oyq_II", why: "Davido shares the spotlight." },
+   { id: "FMFOowX0IIs", why: "Afrobeats with some dancehall." },
+   { id: "ORKLOxIFRbc", why: "From Tanzania, in three languages." }],
+  [{ id: "k1-LohO42UA", why: "Producer turned singer." },
+   { id: "AUbqzuTARpo", why: "Two giants of Ghana." },
    { id: "-l6OUMtyLuQ", why: "Kunmie and Lojay share this one." }],
   [{ id: "90jy5Jgzb-Y", why: "Ayra Starr, no guests." },
-   { id: "tiECLkpL4WI", why: "ODUMODUBLVCK with American star mgk." },
-   { id: "3szd37cj36s", why: "DJ Tunez gets Wizkid and ODUMODUBLVCK on one track." }],
-  [{ id: "DeJqNTY6j0I", why: "Mr P, Jux and Stonebwoy: Nigeria, Tanzania and Ghana together." },
-   { id: "Sx_mlTy6qQg", why: "Mavo, a newer name who keeps turning up on other people's songs." },
-   { id: "PzLr5Ib8pCo", why: "Fameye from Ghana." }],
+   { id: "tiECLkpL4WI", why: "Lagos meets the USA." },
+   { id: "3szd37cj36s", why: "DJ Tunez brings the big names." }],
+  [{ id: "DeJqNTY6j0I", why: "Nigeria, Tanzania and Ghana." },
+   { id: "Sx_mlTy6qQg", why: "A newer name to know." },
+   { id: "PzLr5Ib8pCo", why: "Fameye, from Ghana." }],
   [{ id: "6OzP09nC79o", why: "Rema, out of Benin City." },
-   { id: "zrnbinLrdH4", why: "Timi Dre with Joeboy and Oxlade." },
-   { id: "yT_AfrHbAyA", why: "Tyla from Johannesburg, who won a Grammy for Water." }]
+   { id: "zrnbinLrdH4", why: "Three voices, one song." },
+   { id: "yT_AfrHbAyA", why: "She won a Grammy for Water." }]
 ];
 const ukDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
 const daysSince = Math.round((Date.parse(ukDay) - Date.parse("2026-12-25")) / 864e5);
@@ -220,7 +220,7 @@ window.ARTISTS = [
     // thenativemag.com "These Rising Acts Could Take Over 2026" (16 June 2026), turntablecharts.com
     // and notjustok.com on the debut EP (17 and 18 April 2026).
     key: "kidd-carder", name: "Kidd Carder", line: "A singer and rapper from Nigeria.",
-    about: "A singer and rapper from Nigeria. The debut EP, Before I Blow, came out in April 2026. In June, NATIVE magazine named Kidd Carder among the rising acts that could take over 2026.",
+    about: "Singer and rapper from Nigeria. Start with the EP Before I Blow.",
     links: {
       spotify: "https://open.spotify.com/artist/3XpBO9TZxfQtfKXg8guWYI",
       applemusic: "https://music.apple.com/gb/artist/kidd-carder/1547714623",
@@ -233,7 +233,7 @@ window.ARTISTS = [
   {
     // thenativemag.com (16 June 2026), dazeddigital.com interview (spring 2026).
     key: "zaylevelten", name: "Zaylevelten", line: "A rapper from Nigeria's new school.",
-    about: "A rapper from Nigeria's new school. The tape, then 1t g0t crazy, came out in 2025, and in June 2026 NATIVE magazine put Zaylevelten among the rising acts that could take over the year.",
+    about: "Rapper from Nigeria. Start with then 1t g0t crazy.",
     links: {
       spotify: "https://open.spotify.com/artist/6eEW31SqGa8zKe3ibfTCdH",
       applemusic: "https://music.apple.com/gb/artist/zaylevelten/1718414006",
@@ -246,7 +246,7 @@ window.ARTISTS = [
   {
     // ghanaplug.com on Apple Music Up Next (April 2026). No Amazon Music page found.
     key: "rcee", name: "RCEE", line: "From Ghana. Raised in Kumasi, based in Accra.",
-    about: "From Ghana: raised in Kumasi and based in Accra. Apple Music chose RCEE as its Up Next artist in Ghana in April 2026. The EP to start with is How Did We Get Here?",
+    about: "From Kumasi, Ghana. Start with How Did We Get Here?",
     links: {
       spotify: "https://open.spotify.com/artist/5aMc9Z99UvAnSOGYAlZsHb",
       applemusic: "https://music.apple.com/gb/artist/rcee/1609472332",
@@ -258,7 +258,7 @@ window.ARTISTS = [
   {
     // musicinafrica.net (August 2026). The SoundCloud pages with this name have no songs on them.
     key: "abigail-chams", name: "Abigail Chams", line: "From Tanzania. Sings in English, Swahili and French.",
-    about: "A singer from Tanzania who moves between English, Swahili and French, sometimes in the same song. Me Too and Lala, both with Harmonize, are good places to start.",
+    about: "From Tanzania. Sings in English, Swahili and French.",
     links: {
       spotify: "https://open.spotify.com/artist/3jFSzxz2HWuQ7fDishuCE8",
       applemusic: "https://music.apple.com/gb/artist/abigail-chams/1474194821",
@@ -271,7 +271,7 @@ window.ARTISTS = [
     // pulse.ng on Billboard (26 November 2025), okayafrica.com (20 July 2026).
     // Amazon Music has a Mavo page, but it is not certain that it is the same person.
     key: "mavo", name: "Mavo", line: "From Nigeria. Optometrist turned pop star.",
-    about: "An optometrist turned pop star from Nigeria. Escaladizzy was the big one, and Billboard named Mavo its African Rookie of the Month in November 2025.",
+    about: "Optometrist turned pop star. Start with Escaladizzy.",
     links: {
       spotify: "https://open.spotify.com/artist/1VBjib1ykqXxss9Tw5YuR9",
       applemusic: "https://music.apple.com/gb/artist/mavo/1680875385",
@@ -283,7 +283,7 @@ window.ARTISTS = [
   {
     // pulse.ng (5 March 2025), musicinafrica.net, interspacemusic.com and bellanaija.com (August 2026).
     key: "kunmie", name: "Kunmie", line: "From Ajegunle in Lagos.",
-    about: "From Ajegunle in Lagos. Arike went viral in 2025, and the debut album, 22, followed in August 2026 with Olamide and Kizz Daniel on it.",
+    about: "From Ajegunle in Lagos. Start with Arike.",
     links: {
       spotify: "https://open.spotify.com/artist/5PvHPCv7xxX9KclR4sJfoF",
       applemusic: "https://music.apple.com/gb/artist/kunmie/1796590207",
