@@ -1,11 +1,12 @@
 // Profiles, friend battles, crews and the "I called it" badge. Always POST { do, voter, ... }, so a fan's
 // code never ends up in an address. Names and pictures only go to people who have a battle's link.
-const { randomBytes } = require("crypto");
+const { randomBytes, randomInt } = require("crypto");
 const { CHANNEL, PLACES, credited } = require("./_videos.js");
 const { db, ready, scramble } = require("./_db.js");
 const { DAY, weekStart, name } = require("./_week.js");
 const { topTen } = require("./_chart.js");
 const tooMany = require("./_limit.js");
+const { redis } = require("./_redis.js");
 
 const FIRST = /^[\p{L}\p{M}][\p{L}\p{M}'\u2019. -]{0,19}$/u;
 const GROUP = /^[\p{L}\p{N}\p{Extended_Pictographic}][\p{L}\p{M}\p{N}\p{Extended_Pictographic}\u200d\ufe0f '\u2019&.,!?-]{0,29}$/u;
@@ -15,11 +16,10 @@ const refuse = (error, status = 400) => { throw Object.assign(new Error(error), 
 const one = async (sql, values) => (await db().query(sql, values)).rows[0];
 const thisWeek = () => name(weekStart());
 
-// ---- Profiles. Pictures, and showing a friend what you like, stay off until Raf has approved them.
-const PICTURES = false;
+// ---- Profiles
 async function person(voter) {
   const p = await one("select p.name, f.jpeg from nxtup.profiles p left join nxtup.photos f using (voter) where voter = $1", [voter]);
-  return { name: p?.name || null, photo: PICTURES && p?.jpeg ? "data:image/jpeg;base64," + p.jpeg : null };
+  return { name: p?.name || null, photo: p?.jpeg ? "data:image/jpeg;base64," + p.jpeg : null };
 }
 async function likes(voter) {
   const { rows } = await db().query("select song from nxtup.votes where voter = $1 group by song order by max(created_at) desc limit 100", [voter]);
@@ -31,7 +31,6 @@ async function saveName(voter, given) {
   await db().query("insert into nxtup.profiles (voter, name) values ($1, $2) on conflict (voter) do update set name = excluded.name, updated_at = now()", [voter, first]);
 }
 async function savePhoto(voter, photo) {
-  if (!PICTURES) refuse("Pictures are not switched on yet.", 403);
   if (photo === null) return db().query("update nxtup.photos set jpeg = null where voter = $1", [voter]);
   if (await one("select 1 from nxtup.photos where voter = $1 and reported_at > now() - interval '30 days'", [voter])) refuse("A friend reported your last picture, so you can't add one for 30 days.", 403);
   const jpeg = typeof photo === "string" && photo.length < 60000 ? photo.replace("data:image/jpeg;base64,", "") : "";
@@ -50,7 +49,7 @@ async function battle(b, me) {
   return {
     id: b.id, state: !b.week ? "open" : b.week > now ? "soon" : b.week === now ? "on" : "over",
     songs: score(mine ? b.a_songs : b.b_songs),
-    friend: other ? { ...await person(other), songs: score(mine ? b.b_songs : b.a_songs), likes: PICTURES ? await likes(other) : [] } : null
+    friend: other ? { ...await person(other), songs: score(mine ? b.b_songs : b.a_songs), likes: await likes(other) } : null
   };
 }
 const find = id => one("select id, week::text, a, a_songs, b, b_songs from nxtup.battles where id = $1", [String(id)]);
@@ -131,9 +130,23 @@ const JOBS = {
     await join(me, String(id));
   },
   async leave(_, me) { await db().query("delete from nxtup.members where voter = $1", [me]); },
-  // Only the friend in a battle can see a picture, so only they can report it. It goes at once, for everyone.
+  // Moves a profile to another device: a code that works once, for ten minutes.
+  async move({ voter }) {
+    const letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", code = Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join("");
+    await redis([["SET", "nxtup:move:" + code, voter, "EX", "600"]]);
+    return { code };
+  },
+  async use({ code }, me, req) {
+    if (await tooMany(req, "codes", 30)) refuse("Too many tries. Wait an hour.", 429);
+    const typed = String(code).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const [voter] = typed.length === 8 ? await redis([["GETDEL", "nxtup:move:" + typed]]) : [];
+    if (!voter) refuse("That code did not work. Get a new one on your other device.");
+    const them = scramble(voter), { rows } = await db().query("select song from nxtup.votes where voter = $1 and week = $2", [them, thisWeek()]);
+    return { ...await mine(them), voter, voted: rows.map(r => r.song), week: thisWeek(), fan: !!await one("select 1 from nxtup.fans where voter = $1", [them]) };
+  },
+  // Only people with a battle's link can see a picture, so only they can report it. It goes at once, for everyone.
   async report({ id }, me) {
-    const b = await find(id), other = b?.a === me ? b.b : b?.b === me ? b.a : null;
+    const b = await find(id), other = b?.a === me ? b.b : b && (b.b === me || !b.b) ? b.a : null;
     if (other) await db().query("update nxtup.photos set jpeg = null, reported_at = now() where voter = $1", [other]);
   },
   async forget(_, me) {
@@ -157,7 +170,7 @@ module.exports = async (req, res) => {
     // A whole hall of students can share one connection, so this only stops a flood.
     if (!reading && await tooMany(req, "social", 300)) refuse("Too many tries. Wait an hour.", 429);
     await ready();
-    const me = scramble(body.voter), extra = await job(body, me);
+    const me = scramble(body.voter), extra = await job(body, me, req);
     res.status(200).json({ ...await mine(me), ...extra });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });

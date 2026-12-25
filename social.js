@@ -74,9 +74,38 @@
     return [grid, note, more && acts(more), f, p(`${seen} For 13 and over.`, "small"),
       acts(go, button("Cancel", () => { picking = ""; chosen = []; invite = null; drawBattle(); }))];
   }
-  function side(title, songs, total, leads) {
-    const d = make("div", "side3" + (leads ? " leads" : "")), list = make("ol");
-    d.append(make("h3", "", title), p(count(total, "point"), "total"));
+  // Someone's picture, or their first letter
+  function face(who) {
+    const d = make("div", "pic", who.photo ? "" : [...(who.name || "?")][0].toUpperCase());
+    if (who.photo) d.append(Object.assign(make("img"), { src: who.photo, alt: "" })); else d.setAttribute("aria-hidden", "true");
+    return d;
+  }
+  // Reporting takes a friend's picture down for good, so it asks once more.
+  const report = (id, after) => {
+    const b = button("Report picture", () => {
+      if (b.dataset.sure) return drawBattle.after(async () => { await call("report", { id }); after?.(); });
+      b.dataset.sure = 1; b.querySelector("span").textContent = "Take it down?";
+    });
+    b.className = "report"; return b;
+  };
+  let peeking = false;
+  function theirs(b, who) {
+    const d = make("details", "theirs"), list = make("ol", "liked"), songs = b.friend.likes.map(byId).filter(Boolean).slice(0, 10);
+    if (!songs.length && !b.friend.photo) return null;
+    d.open = peeking; d.addEventListener("toggle", () => { peeking = d.open; });
+    list.append(...songs.map(v => {
+      const li = make("li"), go = make("button"), words = make("span"); go.type = "button";
+      words.append(make("b", "", v.title), make("span", "", v.artist)); go.append(words);
+      go.addEventListener("click", () => play(v, "tap")); li.append(go); return li;
+    }));
+    d.append(make("summary", "", `Songs ${who} likes`), songs.length ? list : p("None yet."));
+    if (b.friend.photo) d.append(acts(report(b.id)));
+    return d;
+  }
+  function side(title, songs, total, leads, who) {
+    const d = make("div", "side3" + (leads ? " leads" : "")), list = make("ol"), top = make("div", "top");
+    top.append(face(who), make("h3", "", title));
+    d.append(top, p(count(total, "point"), "total"));
     list.append(...songs.map(s => {
       const li = make("li"), v = byId(s.id);
       li.append(make("b", "", v?.title || "A song that has left"), make("span", "", s.place ? `No. ${s.place}` : "Outside"), make("i", "", s.points));
@@ -89,17 +118,19 @@
   function battleView() {
     if (invite?.state === "invite") {
       const who = invite.friend.name || "A friend";
-      return [`${who} challenged you`, p("Pick 3 songs. Highest in the chart wins."),
+      const from = make("div", "sender");
+      if (invite.friend.photo) from.append(face(invite.friend), report(invite.id, () => { invite.friend.photo = null; }));
+      return [`${who} challenged you`, invite.friend.photo && from, p("Pick 3 songs. Highest in the chart wins."),
         ...picker("Take the battle", async () => {
           const { id } = await call("take", { id: invite.id, name: first, songs: chosen });
           store.set("name", first.trim()); open = id; invite = null; chosen = [];
-        }, `${who} sees your name.`)];
+        }, `You and ${who} will see each other's name, picture and liked songs.`)];
     }
     if (picking === "new") return ["Pick 3 songs",
       ...picker("Get my link", async () => {
         const { id } = await call("challenge", { name: first, songs: chosen });
         store.set("name", first.trim()); open = id; picking = ""; chosen = [];
-      }, "Friends with your link see your name.")];
+      }, "Your link shows your name and picture. Once a friend plays, you both see the songs you like.")];
     const lost = invite && { taken: "Someone else took that battle.", gone: "That battle has ended." }[invite.state];
     if (!data.battles.length) return ["Beat a friend", lost && p(lost), p("3 songs each. Highest in the chart wins."), acts(button("Pick 3 songs", begin, { main: true }))];
     const b = data.battles.find(b => b.id === open) || data.battles[0], who = b.friend?.name || "Your friend";
@@ -110,18 +141,19 @@
     }
     const fresh = button("New battle", begin);
     if (b.state === "open") return ["Send it to a friend", lost && p(lost), tabs, songsLine(b.songs),
-      acts(button("Share", e => shareIt(e.currentTarget, "I've picked my Top 3 on Nxt Up. Think yours can beat it?", link("battle", b.id)), { main: true, ic: "share" }), fresh)];
+      acts(button("Share", e => shareIt(e.currentTarget, "I've picked my Top 3 on Nxt Up. Think yours can beat it?", link("battle", b.id)), { main: true, ic: "share" }), fresh, !data.photo && mine("Add your picture"))];
     const you = sum(b.songs), them = sum(b.friend.songs), over = b.state === "over", soon = b.state === "soon";
     const title = soon ? `You and ${who}` : you === them ? (over ? "It's a draw" : "You're level")
       : over ? (you > them ? `You beat ${who}` : `${who} won`) : you > them ? "You're ahead" : `${who} is ahead`;
-    const two = make("div", "versus"); two.append(side("You", b.songs, you, !soon && you > them), side(who, b.friend.songs, them, !soon && them > you));
+    const two = make("div", "versus"); two.append(side("You", b.songs, you, !soon && you > them, data), side(who, b.friend.songs, them, !soon && them > you, b.friend));
     return [title, lost && p(lost), tabs, p(over ? "Finished" : soon ? "Starts Monday" : "Ends Sunday"), two,
       acts(over ? button("Rematch", begin, { main: true }) : button("Vote for my songs", () => {
         const hearts = b.songs.map(s => document.querySelector(`#ten .heart[data-id="${s.id}"]`)).filter(Boolean);
         const to = hearts.find(h => h.getAttribute("aria-pressed") !== "true") || hearts[0] || $("ten").querySelector(".heart");
         to.scrollIntoView({ block: "center", behavior: "smooth" }); to.focus({ preventScroll: true });
-      }, { main: true, ic: "keep" }), !over && fresh)];
+      }, { main: true, ic: "keep" }), !over && fresh), theirs(b, who)];
   }
+  const mine = text => Object.assign(make("a", "more", text), { href: "profile.html" });
   const songsLine = songs => p(songs.map(s => byId(s.id)?.title).filter(Boolean).join(", "), "mine");
   const drawBattle = panel("battle", battleView);
 

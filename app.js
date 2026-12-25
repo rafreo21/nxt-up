@@ -357,7 +357,11 @@ window.onYouTubeIframeAPIReady = () => {
     width: "100%", height: "100%", videoId: current.id,
     playerVars: { playsinline: 1, rel: 0, origin: location.origin },
     events: {
-      onReady() { ready = true; if (quiet) player.mute(); draw(); },
+      onReady() {
+        ready = true; if (quiet) player.mute(); draw();
+        // Coming back from your own page, the TV is already on.
+        try { if (sessionStorage.getItem("nxtup.on") && !location.search) openChannel(); sessionStorage.removeItem("nxtup.on"); } catch {}
+      },
       onStateChange({ data }) {
         if (data === YT.PlayerState.PLAYING) {
           if (page === "home") return player.pauseVideo();
