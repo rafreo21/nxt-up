@@ -145,13 +145,58 @@ window.CHANNEL = everything
   .filter(([, , , needsOwn]) => !(needsOwn && freeAddress))
   .map(([id, title, artist]) => ({ id, title, artist }));
 
-// Today's picks. The first three that can play are shown. Keep each reason to one line.
-window.PICKS = [
-  { id: "jPFXFGStPtc", why: "Seyi Vibez and Burna Boy together. It was No. 1 on YouTube's Nigeria trending chart on Christmas Day." },
-  { id: "8eP2y9CqhlQ", why: "Tanzania's Jux with Tiwa Savage and Shoday, for when you want more than Lagos." },
-  { id: "5ss6BhWFsP8", why: "Omah Lay heads home and brings Gunna. Only its second week on the chart." },
-  { id: "m-w-Dj8ebvk", why: "Highlife from Flavour, new on Nigeria's video chart this week." }
-].filter(p => window.CHANNEL.some(v => v.id === p.id)).slice(0, 3);
+// Today's three. The site moves to the next three by itself each day, at midnight in the UK, and starts
+// again after the last. Every reason must be true on any day, so leave out chart places and "this week".
+const DAYS = [
+  [{ id: "8eP2y9CqhlQ", why: "Tanzania's Jux with Tiwa Savage and Shoday, for when you want more than Lagos." },
+   { id: "5ss6BhWFsP8", why: "Omah Lay heads home and brings Gunna along." },
+   { id: "m-w-Dj8ebvk", why: "Highlife from Flavour, who has carried the sound for years." }],
+  [{ id: "2ZTcvsdMR1c", why: "Ayra Starr and ZAYN. Lagos meets Bradford." },
+   { id: "3g6deNjbuxs", why: "Blaqbonez calls in Asake." },
+   { id: "Osqf2uHZ-_k", why: "A newer name from Ghana. RCee brings Oseikrom Sikanii and Kelvin Black along." }],
+  [{ id: "ARtrZET7XSA", why: "Just Rema, no guests. Benji Allen directs." },
+   { id: "XTLh3XZeVs4", why: "Two Tanzanian stars on one song: Diamond Platnumz and Jux." },
+   { id: "g3uqE1JHlNU", why: "Tiwa Savage alone, with no guests needed." }],
+  [{ id: "rRjtTx49hkc", why: "Davido with Mayorkun, who came up on Davido's label, plus FOLA." },
+   { id: "H7dgjIR33dg", why: "Harmonize and Abigail Chams, two big voices from Tanzania." },
+   { id: "SOJpE1KMUbo", why: "London's Dave with Tems from Lagos. The UK and Nigeria in one song." }],
+  [{ id: "ksnN8PMf30I", why: "Victony opens the song up to Don Toliver and Summer Walker." },
+   { id: "7JLIK8Fno5o", why: "Two generations of Ghana: King Paluta with highlife singer Kwabena Kwabena." },
+   { id: "OI2IBc5k5Tw", why: "London's Darkoo with Asake." }],
+  [{ id: "MS7I2kVp0bw", why: "Johnny Drille, Ayra Starr and Young Jonn, all on one song." },
+   { id: "QNc9wBfqjVs", why: "Ndewo is a greeting in Igbo. Phyno says it with Wande Coal." },
+   { id: "qScsIn8UCcM", why: "Young Jonn and Asake, with Focalistic flying the flag for South Africa." }],
+  [{ id: "3-MyZbca1Qc", why: "Davido, no guests, just the song." },
+   { id: "qCOsfkUKMfI", why: "Abigail Chams and Harmonize, the same pair as Lala. Pick your favourite." },
+   { id: "_4K5mtbg9uc", why: "Sarkodie with DopeNation, the twin brothers from Ghana." }],
+  [{ id: "ROFZ6p2hMKo", why: "Shoday and FOLA, two names from the new wave." },
+   { id: "KkDHSWq7XGw", why: "Jorja Smith from Walsall meets Wizkid from Lagos." },
+   { id: "j-3-aG2uYCU", why: "Omah Lay, from Port Harcourt to everywhere." }],
+  [{ id: "w-Bbuvgeb20", why: "Teni and Olamide, side by side." },
+   { id: "fcnDmrtj6Sk", why: "Shakira and Burna Boy. Colombia meets Nigeria." },
+   { id: "lqsAq-8zzR4", why: "Two from Ghana: Lasmid and King Promise." }],
+  [{ id: "cLkk7Qn3QS0", why: "Adekunle Gold was once signed to Olamide's label. Here they are together again." },
+   { id: "5uZ25_etXHk", why: "Congo's Fally Ipupa with Wizkid." },
+   { id: "GtTL76wmp7U", why: "Joeboy, with a title that needs no explaining." }],
+  [{ id: "AdAB6oyq_II", why: "Davido hands half the song to NO11." },
+   { id: "FMFOowX0IIs", why: "Patoranking and Ruger, for anyone who likes their Afrobeats with some dancehall." },
+   { id: "ORKLOxIFRbc", why: "Abigail Chams from Tanzania, who sings in English, Swahili and French." }],
+  [{ id: "k1-LohO42UA", why: "Young Jonn started out as a producer. Now the voice is out front." },
+   { id: "AUbqzuTARpo", why: "Sarkodie and Shatta Wale, two giants of Ghanaian music." },
+   { id: "-l6OUMtyLuQ", why: "Kunmie and Lojay share this one." }],
+  [{ id: "90jy5Jgzb-Y", why: "Ayra Starr, no guests." },
+   { id: "tiECLkpL4WI", why: "ODUMODUBLVCK with American star mgk." },
+   { id: "3szd37cj36s", why: "DJ Tunez gets Wizkid and ODUMODUBLVCK on one track." }],
+  [{ id: "DeJqNTY6j0I", why: "Mr P, Jux and Stonebwoy: Nigeria, Tanzania and Ghana together." },
+   { id: "Sx_mlTy6qQg", why: "Mavo, a newer name who keeps turning up on other people's songs." },
+   { id: "PzLr5Ib8pCo", why: "Fameye from Ghana." }],
+  [{ id: "6OzP09nC79o", why: "Rema, out of Benin City." },
+   { id: "zrnbinLrdH4", why: "Timi Dre with Joeboy and Oxlade." },
+   { id: "yT_AfrHbAyA", why: "Tyla from Johannesburg, who won a Grammy for Water." }]
+];
+const ukDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+const daysSince = Math.round((Date.parse(ukDay) - Date.parse("2026-12-25")) / 864e5);
+window.PICKS = DAYS[((daysSince % DAYS.length) + DAYS.length) % DAYS.length].filter(p => window.CHANNEL.some(v => v.id === p.id));
 
 // This week's Top 10, No. 1 first. The first ten that can play are used.
 // Week 1 is our own starting order, and the page says so. Never show it as a vote result.

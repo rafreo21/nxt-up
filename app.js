@@ -156,6 +156,7 @@ function heart(v) {
   return b;
 }
 function drawTen() {
+  hideCard(); // it may be sitting in the list that is about to be redrawn
   $("ten").replaceChildren(...TEN.map((v, i) => {
     const li = document.createElement("li");
     li.append(songButton(v, { from: countdown, rank: i + 1 }), heart(v)); return li;
@@ -191,6 +192,7 @@ async function loadPhoto() {
   } catch {}
 }
 function drawPicks() {
+  $("pickday").textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long" }).format(new Date()) + ". Three new ones tomorrow.";
   $("picks").replaceChildren(...PICKS.filter(p => byId(p.id)).map(p => {
     const el = document.createElement("article");
     el.append(songButton(byId(p.id), { why: p.why, from: three })); return el;
