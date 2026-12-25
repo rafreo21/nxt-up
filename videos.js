@@ -212,7 +212,8 @@ window.TOP10 = [
 // Check every fact before adding one, and leave out anything that will be untrue in a month.
 // Every artist needs `links`: their own profile on each service they use. Open each one and match its
 // songs first, because other people share names. Leave out only what does not exist or is not certain.
-// The picture comes live from the Spotify link, so check that link opens the right person.
+// The picture comes live from the Spotify link, so check that link opens the right person. No picture, no
+// place: the site leaves out anyone Spotify has no picture for.
 // `videos` must also be in the channel above. The first one plays when fans are choosing.
 window.ARTISTS = [
   {

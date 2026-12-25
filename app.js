@@ -189,26 +189,25 @@ function drawShows() {
 // Artists' pictures come straight from Spotify each time. Spotify's rules: whole picture, nothing on
 // top, a link back, and no copy kept by us. They also ask for their logo, at 21px or more. Raf wants it
 // under each of the three choices, but not under the main picture, where the Spotify button below has it.
-// Spotify misses a request now and then, so try a few times. Until one arrives, the first letter stands in.
-function photo(link, artist) {
-  link.hidden = false; link.href = artist.links.spotify; link.target = "_blank"; link.rel = "noopener";
+// Raf's rule: an artist is only shown with a picture. Spotify misses a request now and then, so keep
+// trying, and show the artist (`whole` is their card) once the picture is really here.
+function photo(link, artist, whole = link) {
+  whole.hidden = true; link.href = artist.links.spotify; link.target = "_blank"; link.rel = "noopener";
   link.className = "photo"; link.setAttribute("aria-label", `${artist.name} on Spotify`);
-  link.innerHTML = '<span class="pic"><b aria-hidden="true"></b></span><span class="from"><svg aria-hidden="true"><use href="#s-spotify"/></svg>Photo: Spotify</span>';
-  link.querySelector("b").textContent = artist.name[0];
+  link.innerHTML = '<span class="pic"></span><span class="from"><svg aria-hidden="true"><use href="#s-spotify"/></svg>Photo: Spotify</span>';
   const box = link.firstChild;
   (async () => {
-    for (let go = 0; go < 4 && box.isConnected; go++) {
-      if (go) await new Promise(r => setTimeout(r, 800 * 2 ** go));
+    for (let go = 0; go < 7 && box.isConnected; go++) {
+      if (go) await new Promise(r => setTimeout(r, 200 * 2 ** go));
       try {
         const { thumbnail_url: url } = await (await fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(artist.links.spotify))).json();
         if (!url?.startsWith("https://")) continue;
         const img = Object.assign(new Image(), { src: url, alt: artist.name });
         await img.decode();
-        box.replaceChildren(img); link.classList.add("in"); return;
+        box.replaceChildren(img); whole.hidden = false; drawPoll(); return;
       } catch {}
     }
   })();
-  return link;
 }
 let photographed = "";
 function loadPhotos() {
@@ -216,7 +215,7 @@ function loadPhotos() {
   if (who === photographed) return;
   photographed = who;
   photo($("photo"), SPOT);
-  document.querySelectorAll("#choices li").forEach((li, i) => photo(li.querySelector("a"), choices[i]));
+  document.querySelectorAll("#choices li").forEach((li, i) => photo(li.querySelector("a"), choices[i], li));
 }
 
 // ---- Fans pick next week's Spotlight. One pick each, and it can be changed until Sunday night.
@@ -237,11 +236,10 @@ async function callSpotlight(options) {
   drawPoll();
 }
 function drawChoices() {
-  $("poll").hidden = choices.length < 2;
   $("choices").replaceChildren(...choices.map(a => {
     const li = document.createElement("li"), el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
     const words = el("div", "", ""), acts = el("div", "cardacts", ""), hear = el("button", "", ""), vote = el("button", "pick", "");
-    const link = el("a", "photo", ""); link.hidden = true;
+    const link = el("a", "photo", ""); li.hidden = true;
     words.append(el("h3", "", a.name), el("p", "", a.line), el("p", "tally", ""));
     hear.type = vote.type = "button"; vote.dataset.key = a.key;
     hear.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Hear it';
@@ -253,6 +251,7 @@ function drawChoices() {
   }));
 }
 function drawPoll() {
+  $("poll").hidden = document.querySelectorAll("#choices li:not([hidden])").length < 2; // nothing to choose between
   document.querySelectorAll("#choices li").forEach((li, i) => {
     const a = choices[i], mine = picks.mine === a.key, n = picks.counts[a.key] || 0, b = li.querySelector(".pick");
     b.setAttribute("aria-pressed", mine); b.lastChild.textContent = mine ? "Your pick" : "Pick";

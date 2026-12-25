@@ -3,7 +3,7 @@
 const { gzipSync, gunzipSync } = require("zlib");
 const { ready, dump } = require("./_db.js");
 const { redis } = require("./_redis.js");
-const { thisWeek } = require("./spotlight.js");
+const { checkPictures } = require("./spotlight.js");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -11,18 +11,18 @@ module.exports = async (req, res) => {
   if (secret && req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: "Not allowed" });
   try {
     const step = await ready();
-    await thisWeek(); // on a Monday this brings in the artist fans chose
+    const swapped = await checkPictures(); // on a Monday this also brings in the artist fans chose
     const region = (process.env.POSTGRES_URL.match(/\b[a-z]{2}-[a-z]+-\d\b/) || ["unknown"])[0];
     // Anyone can open this address, so it saves at most once every five minutes and never shows what is inside.
     const [fresh] = await redis([["SET", "nxtup:backup:pause", "1", "NX", "EX", "300"]]);
-    if (!fresh) return res.status(200).json({ region, step, saved: false, why: "Saved in the last five minutes" });
+    if (!fresh) return res.status(200).json({ region, step, swapped, saved: false, why: "Saved in the last five minutes" });
     try {
       const data = await dump(), key = "nxtup:backup:" + new Date().toISOString().slice(0, 10);
       const packed = gzipSync(JSON.stringify(data)).toString("base64");
       const [, back] = await redis([["SET", key, packed, "EX", String(30 * 86400)], ["GET", key]]);
       const same = JSON.stringify(JSON.parse(gunzipSync(Buffer.from(back, "base64")))) === JSON.stringify(data);
       if (!same) throw new Error("The backup did not read back the same");
-      res.status(200).json({ region, step, saved: true, tables: Object.keys(data).length });
+      res.status(200).json({ region, step, swapped, saved: true, tables: Object.keys(data).length });
     } catch (e) { await redis([["DEL", "nxtup:backup:pause"]]).catch(() => {}); throw e; }
   } catch (e) {
     console.error("Backup failed:", e.message);

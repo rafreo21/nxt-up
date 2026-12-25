@@ -125,10 +125,8 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 .photo{flex:none;width:150px;text-decoration:none;color:#e2d7bd;font-size:13px;font-weight:600;line-height:1.2}
 .photo img{display:block;width:100%;height:auto;border-radius:4px}
 .pic{display:block}
-.pic b{display:grid;place-items:center;aspect-ratio:1;border-radius:4px;background:var(--y);color:var(--k);font-size:72px;font-weight:900;font-stretch:118%;line-height:1}
-.from{display:block;margin-top:8px;text-decoration:underline;text-underline-offset:3px;visibility:hidden}
+.from{display:block;margin-top:8px;text-decoration:underline;text-underline-offset:3px}
 .from svg{display:none;flex:none;width:21px;height:21px;fill:currentColor}
-.photo.in .from{visibility:visible}
 /* Picking next week's artist sits under the video, beside this week's artist. */
 .poll{grid-column:1;padding-top:28px}
 #choices{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
