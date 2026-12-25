@@ -77,6 +77,7 @@ function goHome() {
 function openShow(key, how = "push") {
   const s = SHOWS[key];
   setPage(key, how);
+  if (s === spotlight) loadPhoto();
   if (s === show && started) { player.playVideo(); return draw(); }
   if (s === countdown) rankSongs();
   const first = s ? s.items.find(playable) : resume && playable(resume) ? resume : upNext()[0];
@@ -175,6 +176,19 @@ function drawShows() {
     const li = document.createElement("li");
     li.append(songButton(v, { from: spotlight })); return li;
   }));
+}
+// The artist's picture, straight from Spotify each time. Spotify's rules: whole picture, nothing on
+// top, their logo and a link back, and no copy kept by us. If it does not arrive, the page does without.
+async function loadPhoto() {
+  if (!SPOT.links.spotify || !$("photo").hidden) return;
+  $("photo").href = SPOT.links.spotify;
+  try {
+    const res = await fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(SPOT.links.spotify));
+    const { thumbnail_url } = await res.json(), img = $("photo").querySelector("img");
+    if (!thumbnail_url?.startsWith("https://")) return;
+    img.onload = () => { $("photo").hidden = false; };
+    img.alt = SPOT.name; img.src = thumbnail_url;
+  } catch {}
 }
 function drawPicks() {
   $("picks").replaceChildren(...PICKS.filter(p => byId(p.id)).map(p => {

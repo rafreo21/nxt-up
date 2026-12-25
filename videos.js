@@ -165,6 +165,7 @@ window.TOP10 = [
 // match its songs first, because other people share names. Leave out only what does not exist.
 // Sources: thenativemag.com "These Rising Acts Could Take Over 2026" (16 June 2026),
 // turntablecharts.com and notjustok.com on the debut EP (17 and 18 April 2026).
+// The picture comes live from the artist's Spotify link, so check that link opens the right person.
 window.SPOTLIGHT = {
   name: "Kidd Carder",
   about: "A singer and rapper from Nigeria. The debut EP, Before I Blow, came out in April. In June, NATIVE magazine named Kidd Carder among the rising acts that could take over 2026.",
@@ -173,7 +174,7 @@ window.SPOTLIGHT = {
     applemusic: "https://music.apple.com/gb/artist/kidd-carder/1547714623",
     youtubemusic: "https://music.youtube.com/channel/UCtTXu-GxtUnbNU1hfUMgCoA",
     soundcloud: "https://soundcloud.com/kiddcarder",
-    amazonmusic: "https://music.amazon.co.uk/artists/B08SBHFKTS/kidd-carder"
+    amazonmusic: "https://music.amazon.com/artists/B08SBHFKTS/kidd-carder"
   },
   videos: ["4u5QGca30BM", "5TUNZ6jIJck", "ANp2nmezljU"]
 };
