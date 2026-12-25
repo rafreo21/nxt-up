@@ -152,7 +152,7 @@ function songButton(v, { why, from, rank } = {}) {
   if (rank) b.append(el("span", "rank", rank));
   words.append(el("b", "", v.title), el("span", "by", v.artist));
   if (why) words.append(el("span", "why", why));
-  b.append(words, el("span", "onnow", "On now"), el("i", "play", "")); b.disabled = !ready;
+  b.append(words, el("span", "onnow", "On now"), Object.assign(el("i", "play", ""), { innerHTML: "<i></i><i></i><i></i>" })); b.disabled = !ready;
   b.addEventListener("click", () => { play(v, "tap", from); $("queue").scrollTop = 0; scrollTo({ top: 0, behavior: "smooth" }); });
   return b;
 }
@@ -187,11 +187,13 @@ function drawShows() {
   }));
 }
 // Artists' pictures come straight from Spotify each time. Spotify's rules: whole picture, nothing on
-// top, their logo and a link back, and no copy kept by us. If one does not arrive, the page does without.
+// top, a link back, and no copy kept by us. They also ask for their logo, at 21px or more. That is on the
+// Spotify button in the artist's links, and in the line under the three choices, so keep both.
+// If a picture does not arrive, the page does without.
 function photo(link, artist) {
   link.hidden = true; link.href = artist.links.spotify; link.target = "_blank"; link.rel = "noopener";
   link.className = "photo";
-  link.innerHTML = '<img alt="" width="150" height="150"><span><svg aria-hidden="true"><use href="#s-spotify"/></svg>Photo: Spotify</span>';
+  link.innerHTML = '<img alt="" width="150" height="150"><span>Photo: Spotify</span>';
   const img = link.firstChild;
   img.alt = artist.name; img.onload = () => { link.hidden = false; };
   fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(artist.links.spotify)).then(r => r.json())

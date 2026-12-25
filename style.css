@@ -109,26 +109,24 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 .bio #about{flex:1;margin:0}
 .photo{flex:none;width:150px;text-decoration:none;color:#e2d7bd;font-size:13px;font-weight:600;line-height:1.2}
 .photo img{display:block;width:100%;height:auto;border-radius:4px}
-.photo span{display:flex;align-items:center;gap:6px;margin-top:8px}
-.photo svg{width:21px;height:21px;fill:currentColor}
+.photo span{display:block;margin-top:8px;text-decoration:underline;text-underline-offset:3px}
 /* Picking next week's artist sits under the video, beside this week's artist. */
 .poll{grid-column:1;padding-top:28px}
 #choices{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 #choices li{display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--w);border-radius:8px}
 #choices li>div:not(.cardacts){flex:1}
 #choices .photo{width:120px;color:inherit;font-size:12px}
-#choices .photo svg{fill:var(--k)}
+#choices .photo span{display:none}
+.credit{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:13px;font-weight:600}
+.credit svg{width:21px;height:21px}
 #choices h3{margin:0;font-size:20px;font-weight:850;font-stretch:108%;line-height:1.15}
 #choices p{font-size:15px;line-height:1.35;margin-top:4px}
 #choices .tally{font-weight:700}
 /* The artist's own profiles. */
 .links{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .links a{display:flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid #6b6047;border-radius:6px;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap}
-.links svg{flex:none;width:17px;height:17px;fill:currentColor}
+.links svg{flex:none;width:21px;height:21px;fill:currentColor}
 #spotlist{list-style:none;padding:0;margin:0 -20px -8px}
-.onnow{display:none;flex:none;font-size:14px;font-weight:800}
-.row[aria-current] .onnow{display:block}
-.row[aria-current] .play{display:none}
 
 /* A row in either list. The whole row is the button and runs to the panel's edge. */
 .row{white-space:normal;display:flex;align-items:center;justify-content:flex-start;gap:16px;font-size:inherit;font-weight:500;width:100%;text-align:left;border:0;border-radius:0;color:inherit;line-height:1.3;position:relative}
@@ -142,9 +140,25 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 #picks b{font-size:19px}
 #picks .by{font-weight:700}
 #picks .why{font-weight:500;font-size:16px;line-height:1.4;margin-top:4px}
+/* The song that is on: the whole row is filled, in every list, and moving bars take the play icon's
+   place. Both marks are the same width, so the words never shift. */
+.onnow{display:none;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.row[aria-current] .onnow{display:block}
+.play i{display:none}
+.row[aria-current] .play{display:flex;align-items:flex-end;justify-content:space-between;background:none;clip-path:none;opacity:1}
+.row[aria-current] .play i{display:block;width:4px;height:100%;background:var(--red);transform-origin:bottom;transform:scaleY(.55)}
+.row[aria-current] .play i:nth-child(2){transform:none}
+.row[aria-current] .play i:nth-child(3){transform:scaleY(.75)}
+.row[aria-current],#ten li:has([aria-current]){background:var(--w);color:var(--k)}
+.row[aria-current] .by{color:var(--k)}
+.lite .row,#ten li{border-radius:8px}
+#ten .row[aria-current]{background:none}
 /* Divider lines sit inside the text margins and step aside for the active row. */
 li+li .row::before,article+article .row::before{content:"";position:absolute;top:0;left:20px;right:20px;border-top:1px solid #4a4230}
 .lite li+li .row::before,article+article .row::before{left:16px;right:16px;border-top:2px solid var(--k)}
+#ten li{position:relative}
+#ten .row{position:static}
+.row[aria-current]::before,li:has([aria-current])+li .row::before,article:has([aria-current])+article .row::before{visibility:hidden}
 .check{background:var(--w);padding:8px 20px}
 .check details{max-width:1240px;margin:auto}
 summary{padding:12px 0;font-weight:800;cursor:pointer}
@@ -205,7 +219,15 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .check button:hover{background:var(--y)}
   .dark .row:hover:not(:disabled){background:var(--y);color:var(--k)}
   .lite .row:hover:not(:disabled){background:var(--k);color:var(--w)}
-  .row:hover:not(:disabled) .play{opacity:1;transform:translateX(4px)}
+  /* On the chart the fill covers the number, the song and the heart together. */
+  #ten .row:hover:not(:disabled){background:none}
+  #ten li:has(.row:hover:not(:disabled)){background:var(--k);color:var(--w)}
+  #ten li:has(.row:hover:not(:disabled)) .heart{color:var(--w)}
+  #ten li:has(.row:hover:not(:disabled)) .heart[aria-pressed=true]{color:#ff8a73}
+  #ten li:has(.row:hover:not(:disabled)) .count{color:inherit}
+  .row[aria-current]:hover:not(:disabled) .by{color:inherit}
+  .row:hover:not(:disabled):not([aria-current]) .play{opacity:1;transform:translateX(4px)}
+  .lite .row[aria-current]:hover:not(:disabled) .play i,#ten .row[aria-current]:hover .play i{background:var(--y)}
   .dark .row:hover:not(:disabled) .by{color:var(--k)}
   .row:hover::before,li:hover+li .row::before,article:hover+article .row::before{visibility:hidden}
   #open:hover:not(:disabled){background:none;color:inherit}
@@ -247,6 +269,10 @@ button:active:not(:disabled){transform:translateY(2px)}
   .open #app{animation:picture .34s cubic-bezier(.2,.7,.2,1) backwards}
   .disc{transition:transform .16s ease-out,background-color .12s}
   .play{transition:transform .16s ease-out,opacity .12s}
+  .row[aria-current] .play i{animation:bars .9s ease-in-out infinite alternate}
+  .row[aria-current] .play i:nth-child(2){animation-duration:.65s}
+  .row[aria-current] .play i:nth-child(3){animation-duration:.8s}
 }
 @keyframes line{from{transform:scaleX(0)}}
 @keyframes picture{from{clip-path:inset(calc(50vh - 2px) 0 calc(100% - 50vh - 2px) 0);filter:brightness(1.15)}to{clip-path:inset(0);filter:none}}
+@keyframes bars{from{transform:scaleY(.3)}to{transform:none}}
