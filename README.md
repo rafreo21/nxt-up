@@ -15,7 +15,7 @@ There is no build step. `npm install` fetches the one package the server code us
 
 - `videos.js`: the videos, daily picks, starting Top 10 and spotlight artist. Edit this to change what plays.
 - `app.js`: the player, the pages and the votes.
-- `style.css` and `index.html`: the look and the layout.
+- `style.css` and `index.html`: the look and the layout. `preview.png` shows when someone shares the link.
 - `api/votes.js`: counts votes, one per song per browser each week. Weeks start on Monday, UK time.
 - `api/_db.js`: the database tables and who can reach them. New tables are added here as numbered steps, and build themselves on the next visit.
 - `api/daily.js`: saves a backup every morning. `tools/restore.js` puts one back.

@@ -74,6 +74,16 @@ button[aria-pressed=true]{background:var(--k);color:var(--w)}
 body:not(.on) :is(.acts,.said){visibility:hidden}
 .acts,.votes{display:flex;gap:8px}
 .acts{justify-content:space-between}
+.card{position:relative;display:flex;align-items:center;gap:18px;margin-top:14px;padding:14px;background:var(--w);color:var(--k);border-radius:8px}
+.card img{flex:none;width:104px;height:130px;border-radius:4px}
+.card>div{flex:1}
+.card p{padding-right:36px;margin-bottom:12px;font-size:16px;line-height:1.35}
+.card p b{display:block;font-size:20px;font-weight:850;line-height:1.2}
+.cardacts{display:flex;flex-wrap:wrap;gap:8px}
+#cardClose{position:absolute;top:8px;right:8px;width:38px;padding:0;border:0}
+#ten li{flex-wrap:wrap}
+#ten li .row{flex:1}
+#ten li .card{flex:none;width:calc(100% - 32px);margin:4px 16px 14px}
 .said{margin-top:10px;font-size:15px;min-height:32px;display:flex;align-items:center;gap:10px}
 .said:empty{min-height:0}
 .undo{min-height:32px;padding:4px 10px;font-size:14px}
@@ -141,6 +151,7 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
 @media(max-width:900px){
   main{display:block;padding:0 0 28px}
   .now,.acts,.said,.side{padding-inline:16px}
+  #after .card{margin-inline:16px}
   .side:not(.next){padding-top:20px}
   .now{padding-block:14px;gap:16px}
   .next{margin-top:20px}
@@ -156,6 +167,9 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
 }
 @media(max-width:480px){
   body{font-size:16px}
+  .card{gap:14px;padding:12px;align-items:flex-start}
+  .card img{width:80px;height:100px}
+  .card .main{font-size:15px;padding-inline:12px}
   .votes{flex:2}.votes button,#share{flex:1;padding-inline:6px;gap:5px}
   body:not([data-page=home]) .logo{display:none}
   body:not([data-page=home]) #where{margin-left:auto;font-size:21px}
@@ -181,6 +195,7 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .heart:hover,.heart[aria-pressed=true]:hover{background:var(--w);color:var(--red)}
   .boxes button:hover:not(:disabled){background:var(--w);color:var(--k)}
   .boxes button:hover:not(:disabled) .art{color:var(--k)}
+  .card button:hover:not(:disabled){background:var(--y)}
   #back:hover{background:var(--w)}
   .photo:hover{color:var(--y)}
   .links a:hover{background:var(--y);border-color:var(--y);color:var(--k)}

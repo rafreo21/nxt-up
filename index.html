@@ -7,6 +7,15 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Nxt Up: nonstop Afrobeats videos</title>
 <meta name="description" content="New Afrobeats videos: nonstop, three daily picks, a weekly Top 10 and a new artist spotlight.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nxt Up">
+<meta property="og:title" content="Nxt Up: who gets your vote?">
+<meta property="og:description" content="New Afrobeats videos, nonstop. Fans vote for the weekly Top 10.">
+<meta property="og:image" content="https://nxt-up-seven.vercel.app/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nxt Up. Who gets your vote?">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#15120c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7b500'/%3E%3Cpath d='M9 6l16 10L9 26z' fill='%2315120c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,6 +29,7 @@
   <symbol id="i-keep" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.4a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 7.5 12 3l5 4.5M5 12v8.5h14V12"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10.5l5 4.5 5-4.5M4 20.5h16"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 4 3.5 8.5 8 13M4 8.5h10a6 6 0 0 1 0 12H8"/></symbol>
   <symbol id="i-shows" viewBox="0 0 24 24"><path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><path d="M8.5 8.5h12v12h-12zM15.5 8.5v-5h-12v12h5"/></symbol>
@@ -74,6 +84,21 @@
         <button id="drop" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>Drop it</button>
       </div>
       <button id="share" type="button"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+    </div>
+    <div id="after">
+      <!-- Appears once a vote has been counted, here or under the song that got it. -->
+      <div id="card" class="card" hidden>
+        <img id="art" alt="" width="104" height="130">
+        <div>
+          <p role="status"><b id="cardTitle"></b><span id="cardRank"></span></p>
+          <div class="cardacts">
+            <button id="cardShare" class="main" type="button"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Share my vote</button>
+            <button id="cardSave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save picture</button>
+            <button id="cardLink" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy link</span></button>
+          </div>
+        </div>
+        <button id="cardClose" type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></button>
+      </div>
     </div>
     <p id="said" class="said" role="status"></p>
   </section>

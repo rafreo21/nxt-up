@@ -74,13 +74,13 @@ function goHome() {
   clearTimeout(waiting); clearTimeout(skipping); player?.pauseVideo?.(); notice("");
   setPage("home"); loadVotes(); draw();
 }
-function openShow(key, how = "push") {
+function openShow(key, how = "push", start) {
   const s = SHOWS[key];
   setPage(key, how);
   if (s === spotlight) loadPhoto();
   if (s === show && started) { player.playVideo(); return draw(); }
   if (s === countdown) rankSongs();
-  const first = s ? s.items.find(playable) : resume && playable(resume) ? resume : upNext()[0];
+  const first = start && playable(start) ? start : s ? s.items.find(playable) : resume && playable(resume) ? resume : upNext()[0];
   if (!first) return notice("Every video in this show is out of your channel. Open Nonstop to bring some back.");
   play(first, "tap", s);
 }
@@ -152,7 +152,7 @@ function heart(v) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "heart"; b.dataset.id = v.id;
   b.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-keep"/></svg><span class="count"></span>';
-  b.addEventListener("click", () => setVote(v, votes[v.id] === "keep" ? null : "keep"));
+  b.addEventListener("click", () => setVote(v, votes[v.id] === "keep" ? null : "keep", b.parentElement));
   return b;
 }
 function drawTen() {
@@ -202,6 +202,7 @@ function play(v, how, from = show) {
   const ended = how === "auto" && show && !from?.items.includes(v) ? show : null;
   show = from?.items.includes(v) ? from : null;
   if (show && v === resume) resume = null; // seen in a show, so Nonstop moves on to a new one
+  if ($("after").contains($("card"))) hideCard(); // it was about the song before
   current = v; started = true; showing = false; heard.set(v, ++plays); advancing = how === "auto";
   setPage(keyOf(show), "replace");
   if (ended) $("said").textContent = `That was ${ended.name}. The nonstop channel carries on from here.`;
@@ -303,22 +304,25 @@ async function loadVotes() {
   draw();
 }
 // Most votes first. Ties and songs without votes follow last week's chart, then our own order.
-function rankSongs() {
+function ranking() {
   const ids = [...new Set([...base, ...Object.keys(counts)])];
   const at = new Map(ids.map((id, i) => [id, i]));
-  TEN = ids.filter(byId).sort((a, b) => (counts[b] || 0) - (counts[a] || 0) || at.get(a) - at.get(b)).slice(0, 10).map(byId);
+  return ids.filter(byId).sort((a, b) => (counts[b] || 0) - (counts[a] || 0) || at.get(a) - at.get(b));
+}
+function rankSongs() {
+  TEN = ranking().slice(0, 10).map(byId);
   countdown.items = [...TEN].reverse();
   drawTen();
 }
-async function setVote(v, kind) {
+async function setVote(v, kind, row) {
   const before = votes[v.id];
   if (kind) votes[v.id] = kind; else delete votes[v.id];
-  store.set("votes", votes); draw();
+  store.set("votes", votes); draw(); hideCard();
   const on = kind === "keep";
   if (!sharing || on === (before === "keep")) return;
   try {
     await callVotes({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: v.id, voter, on }) });
-    if (on) { votes[v.id] = "keep"; store.set("votes", votes); }
+    if (on) { votes[v.id] = "keep"; store.set("votes", votes); showCard(v, row); }
   } catch {
     if (before) votes[v.id] = before; else delete votes[v.id];
     store.set("votes", votes);
@@ -326,6 +330,84 @@ async function setVote(v, kind) {
   }
   draw();
 }
+
+// ---- "I voted": a picture and a link to send to friends, once the vote is really counted
+let voted = null;
+const canvas = Object.assign(document.createElement("canvas"), { width: 1080, height: 1350 });
+function hideCard() { $("card").hidden = true; $("after").append($("card")); }
+async function showCard(v, row) {
+  if (page === "home") return;
+  const place = ranking().indexOf(v.id) + 1, inTen = place > 0 && place <= 10;
+  voted = v;
+  $("cardTitle").textContent = `You voted for ${v.title}.`;
+  $("cardRank").textContent = inTen ? `That puts it at No.\u00a0${place}.` : "It needs more votes to reach the Top 10.";
+  $("art").alt = `Picture that says: I voted for ${v.title} by ${v.artist}`;
+  $("cardLink").querySelector("span").textContent = "Copy link";
+  // Phones hand the picture straight to their share menu. Computers save it and copy the link.
+  const phone = matchMedia("(pointer:coarse)").matches && !!navigator.share;
+  $("cardShare").hidden = !phone; $("cardSave").hidden = phone;
+  hideCard();
+  (row?.isConnected ? row : $("after")).append($("card"));
+  await paint(v, inTen ? place : 0);
+  $("art").src = canvas.toDataURL();
+  $("card").hidden = false;
+}
+async function paint(v, place) {
+  try { await Promise.all([document.fonts.load("900 200px Archivo"), document.fonts.load("600 50px Archivo")]); } catch {}
+  const c = canvas.getContext("2d"), W = 1080, H = 1350, M = 80, Y = "#f7b500", K = "#15120c";
+  const font = (weight, size) => { c.font = `${weight} ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`; };
+  const text = (s, x, y, weight, size, color, tight = 0) => {
+    font(weight, size); c.fillStyle = color; if ("letterSpacing" in c) c.letterSpacing = tight * size + "px"; c.fillText(s, x, y);
+  };
+  const wrap = (s, weight, size, tight) => {
+    font(weight, size); if ("letterSpacing" in c) c.letterSpacing = tight * size + "px";
+    const lines = [""];
+    for (const word of s.split(" ")) {
+      const longer = (lines.at(-1) + " " + word).trim();
+      if (lines.at(-1) && c.measureText(longer).width > W - 2 * M) lines.push(word); else lines[lines.length - 1] = longer;
+    }
+    return lines;
+  };
+  const fits = lines => lines.every(l => c.measureText(l).width <= W - 2 * M);
+  if ("fontStretch" in c) c.fontStretch = "expanded";
+  c.textBaseline = "alphabetic";
+  c.fillStyle = Y; c.fillRect(0, 0, W, H);
+  c.fillStyle = K; c.fillRect(0, H - 250, W, 250);
+  text("I voted for", M, 165, 800, 64, K, -.02);
+  let size = 230, lines;
+  do { size -= 8; lines = wrap(v.title, 900, size, -.04); } while (size > 70 && (lines.length > 3 || !fits(lines) || lines.length * size > 560));
+  let y = 215 + size * .78;
+  for (const l of lines) { text(l, M, y, 900, size, K, -.04); y += size * .94; }
+  let small = 60, by;
+  do { small -= 3; by = wrap(v.artist, 700, small, -.01); } while (small > 34 && by.length > 2);
+  y += small * 1.2 - size * .7;
+  for (const l of by) { text(l, M, y, 700, small, K, -.01); y += small * 1.2; }
+  if (place) {
+    text(`No. ${place}`, M, H - 330, 900, 150, K, -.05);
+    const x = M + c.measureText(`No. ${place}`).width + 34;
+    text("on the fans'", x, H - 388, 700, 42, K); text("Top 10 this week", x, H - 335, 700, 42, K);
+  }
+  text("Who gets your vote?", M, H - 145, 800, 58, Y, -.02);
+  text(location.host, M, H - 75, 600, 38, "#fffaf0");
+  text("Nxt Up", W - M - (font(900, 60), c.measureText("Nxt Up").width), H - 75, 900, 60, Y, -.03);
+}
+const cardUrl = () => `${location.origin}${location.pathname}?v=${voted.id}&vote`;
+const picture = () => new Promise(done => canvas.toBlob(b => done(new File([b], "i-voted.png", { type: "image/png" })), "image/png"));
+$("cardShare").addEventListener("click", async () => {
+  const file = await picture(), text = `I voted for ${voted.title} by ${voted.artist}. Who gets yours?`;
+  const all = { text: `${text} ${cardUrl()}`, files: [file] };
+  try { await navigator.share(navigator.canShare?.(all) ? all : { text, url: cardUrl() }); } catch {}
+});
+$("cardSave").addEventListener("click", async () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await picture()); a.download = "i-voted.png"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+});
+$("cardLink").addEventListener("click", async () => {
+  const label = $("cardLink").querySelector("span");
+  try { await navigator.clipboard.writeText(cardUrl()); label.textContent = "Copied"; } catch { $("said").textContent = cardUrl(); }
+});
+$("cardClose").addEventListener("click", hideCard);
 
 // ---- Votes and sharing
 function vote(kind) {
@@ -340,7 +422,7 @@ function vote(kind) {
     undo.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Undo';
     undo.addEventListener("click", () => { delete votes[v.id]; store.set("votes", votes); $("said").textContent = `${gone} is back.`; draw(); });
     $("said").append(undo);
-  } else $("said").textContent = same ? "Vote removed." : page === "channel" ? `You kept ${current.title}.` : `You voted for ${current.title}.`;
+  } else $("said").textContent = same ? "Vote removed." : page === "channel" && !sharing ? `You kept ${current.title}.` : sharing ? "" : `You voted for ${current.title}.`;
   draw();
 }
 $("keep").addEventListener("click", () => vote("keep"));
@@ -350,7 +432,11 @@ function start() {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (still || document.body.classList.contains("open")) openChannel();
   else { document.body.classList.add("warming"); setTimeout(openChannel, 260); }
-  if (shared) openShow("channel");
+  if (!shared) return;
+  // A friend's vote opens on the chart, where you can vote too. Any other shared link just plays.
+  const voted = params.has("vote");
+  openShow(voted && TEN.includes(shared) ? "countdown" : "channel", "push", shared);
+  if (voted) $("said").textContent = `A friend voted for ${shared.title}. Does it get yours too?`;
 }
 $("open").addEventListener("click", start);
 $("main").addEventListener("click", () => next("tap"));
