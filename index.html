@@ -106,10 +106,11 @@
   </section>
 </main>
 
-<section class="check" data-for="channel">
+<!-- For testing only. Add ?check to the address to see it. -->
+<section class="check" id="phonecheck" data-for="channel" hidden>
   <details id="check">
     <summary>Phone check <span id="score">0 of 10 in a row</span></summary>
-    <p>For testing only. Start the channel, then use Next video or let songs finish. It counts how many play in a row, with sound, without you touching the video itself.</p>
+    <p>Start the channel, then use Next video or let songs finish. It counts how many play in a row, with sound, without you touching the video itself.</p>
     <pre id="log">Nothing played yet.</pre>
     <button id="copy" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span id="copyLabel">Copy results</span></button>
   </details>

@@ -132,8 +132,9 @@ summary span{font-weight:500;margin-left:8px}
 pre{font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#f0e6cf;padding:12px;margin:12px 0}
 .check button{margin-bottom:14px}
 footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height:1.4;padding:10px max(20px,calc(50% - 620px));display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 24px}
-/* On a wide screen Up next is as tall as the video and its buttons, and scrolls inside. */
+/* On a wide screen Up next runs from the video down to the footer, and scrolls inside. */
 @media(min-width:901px){
+  body[data-page=channel] main{align-content:stretch;grid-template-rows:1fr;padding-bottom:20px}
   .next[data-for=channel]{align-self:stretch;display:flex;flex-direction:column;height:0;min-height:100%;padding-bottom:0}
   #queue{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-bottom:0;padding-bottom:20px;scrollbar-width:thin;scrollbar-color:#6b6047 transparent;-webkit-mask-image:linear-gradient(#000 calc(100% - 32px),transparent);mask-image:linear-gradient(#000 calc(100% - 32px),transparent)}
 }

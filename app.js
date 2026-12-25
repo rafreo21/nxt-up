@@ -362,7 +362,8 @@ $("share").addEventListener("click", async () => {
   catch { $("said").textContent = url; }
 });
 
-// ---- Phone check
+// ---- Phone check: hidden unless the address ends in ?check
+$("phonecheck").hidden = !params.has("check");
 const log = []; let run = 0, best = 0, lastLogged = null;
 function record(what, playing) {
   if (playing) {
