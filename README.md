@@ -11,18 +11,24 @@ Videos play in YouTube's own player. This is a test version.
 
 ## Files
 
-There is no build step.
+There is no build step. `npm install` fetches the one package the server code uses.
 
 - `videos.js`: the videos, daily picks, starting Top 10 and spotlight artist. Edit this to change what plays.
 - `app.js`: the player, the pages and the votes.
 - `style.css` and `index.html`: the look and the layout.
 - `api/votes.js`: counts votes, one per song per browser each week. Weeks start on Monday, UK time.
+- `api/_db.js`: the database tables and who can reach them. New tables are added here as numbered steps, and build themselves on the next visit.
+- `api/daily.js`: saves a backup every morning. `tools/restore.js` puts one back.
 
 ## Hosting
 
 Import the repository into Vercel as it is, with no framework and no build command. For shared votes,
-connect an Upstash Redis database to the project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`;
-deploy again afterwards. Vote counts are kept for 60 days under names that start with `nxtup:`. Without them the site still works, votes stay on each device, and the page says so.
+connect two free databases to the project from Vercel's Storage page, then deploy again:
+
+- **Supabase** (Postgres) holds the votes. It adds `POSTGRES_URL`. Browsers cannot reach the tables, only the code in `api` can. Fans' random codes are stored scrambled.
+- **Upstash** (Redis) holds 30 days of backups, away from the main database. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+
+Without them the site still works, votes stay on each device, and the page says so.
 
 Some labels do not allow their videos on free `vercel.app` addresses. Those are marked `own` in `videos.js`
 and join the channel once the site has its own web address.

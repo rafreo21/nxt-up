@@ -1,0 +1,121 @@
+// The database: Supabase Postgres. Only this server code can reach the tables. They sit in their own
+// schema, which Supabase does not offer to browsers, and row level security is on with nobody let in.
+const { Pool } = require("pg");
+const { createHash } = require("crypto");
+const { redis } = require("./_redis.js");
+
+// Supabase's own certificate, so the connection is encrypted and we know who is at the other end.
+const CA = `-----BEGIN CERTIFICATE-----
+MIIDxDCCAqygAwIBAgIUbLxMod62P2ktCiAkxnKJwtE9VPYwDQYJKoZIhvcNAQEL
+BQAwazELMAkGA1UEBhMCVVMxEDAOBgNVBAgMB0RlbHdhcmUxEzARBgNVBAcMCk5l
+dyBDYXN0bGUxFTATBgNVBAoMDFN1cGFiYXNlIEluYzEeMBwGA1UEAwwVU3VwYWJh
+c2UgUm9vdCAyMDIxIENBMB4XDTIxMDQyODEwNTY1M1oXDTMxMDQyNjEwNTY1M1ow
+azELMAkGA1UEBhMCVVMxEDAOBgNVBAgMB0RlbHdhcmUxEzARBgNVBAcMCk5ldyBD
+YXN0bGUxFTATBgNVBAoMDFN1cGFiYXNlIEluYzEeMBwGA1UEAwwVU3VwYWJhc2Ug
+Um9vdCAyMDIxIENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqQXW
+QyHOB+qR2GJobCq/CBmQ40G0oDmCC3mzVnn8sv4XNeWtE5XcEL0uVih7Jo4Dkx1Q
+DmGHBH1zDfgs2qXiLb6xpw/CKQPypZW1JssOTMIfQppNQ87K75Ya0p25Y3ePS2t2
+GtvHxNjUV6kjOZjEn2yWEcBdpOVCUYBVFBNMB4YBHkNRDa/+S4uywAoaTWnCJLUi
+cvTlHmMw6xSQQn1UfRQHk50DMCEJ7Cy1RxrZJrkXXRP3LqQL2ijJ6F4yMfh+Gyb4
+O4XajoVj/+R4GwywKYrrS8PrSNtwxr5StlQO8zIQUSMiq26wM8mgELFlS/32Uclt
+NaQ1xBRizkzpZct9DwIDAQABo2AwXjALBgNVHQ8EBAMCAQYwHQYDVR0OBBYEFKjX
+uXY32CztkhImng4yJNUtaUYsMB8GA1UdIwQYMBaAFKjXuXY32CztkhImng4yJNUt
+aUYsMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAB8spzNn+4VU
+tVxbdMaX+39Z50sc7uATmus16jmmHjhIHz+l/9GlJ5KqAMOx26mPZgfzG7oneL2b
+VW+WgYUkTT3XEPFWnTp2RJwQao8/tYPXWEJDc0WVQHrpmnWOFKU/d3MqBgBm5y+6
+jB81TU/RG2rVerPDWP+1MMcNNy0491CTL5XQZ7JfDJJ9CCmXSdtTl4uUQnSuv/Qx
+Cea13BX2ZgJc7Au30vihLhub52De4P/4gonKsNHYdbWjg7OWKwNv/zitGDVDB9Y2
+CMTyZKG3XEu5Ghl1LEnI3QmEKsqaCLv12BnVjbkSeZsMnevJPs1Ye6TjjJwdik5P
+o/bKiIz+Fq8=
+-----END CERTIFICATE-----`;
+
+let pool;
+function db() {
+  if (pool) return pool;
+  const url = new URL(process.env.POSTGRES_URL);
+  url.search = "";
+  const local = ["localhost", "127.0.0.1"].includes(url.hostname);
+  pool = new Pool({ connectionString: url.href, max: 3, connectionTimeoutMillis: 8000, idleTimeoutMillis: 10000, ssl: local ? false : { ca: CA } });
+  pool.on("error", e => console.error("Idle connection:", e.message));
+  return pool;
+}
+// A fan's random code is stored scrambled, so the tables and backups never hold one that works.
+const scramble = code => createHash("sha256").update("nxtup:" + code).digest("hex");
+
+// Changes to the tables, oldest first. Each runs once. Never edit one that has run: add another.
+const STEPS = [
+  async run => {
+    await run(`create table nxtup.votes (
+      week date not null,
+      song text not null,
+      voter text not null,
+      created_at timestamptz not null default now(),
+      primary key (week, song, voter)
+    )`);
+    await run("alter table nxtup.votes enable row level security");
+    // Bring over the votes counted in Redis before this table existed.
+    if (!process.env.KV_REST_API_URL || process.env.RESTORING) return;
+    const [keys] = await redis([["KEYS", "nxtup:voters:*"]]);
+    for (const key of keys) {
+      const [members] = await redis([["SMEMBERS", key]]);
+      const pairs = members.map(m => m.split("|"));
+      await run("insert into nxtup.votes (week, song, voter) select $1::date, * from unnest($2::text[], $3::text[]) on conflict do nothing",
+        [key.split(":").pop(), pairs.map(p => p[0]), pairs.map(p => scramble(p[1]))]);
+    }
+  }
+];
+
+async function migrate() {
+  const { rows: [{ there }] } = await db().query("select to_regclass('nxtup.steps') is not null as there");
+  if (there) {
+    const { rows: [{ done }] } = await db().query("select count(*)::int as done from nxtup.steps");
+    if (done >= STEPS.length) return done;
+  }
+  const client = await db().connect();
+  const run = (sql, values) => client.query(sql, values);
+  try {
+    await run("begin");
+    await run("select pg_advisory_xact_lock(820264)"); // two visitors at once must not both build the tables
+    await run("create schema if not exists nxtup");
+    await run("revoke all on schema nxtup from public");
+    await run("create table if not exists nxtup.steps (id int primary key, at timestamptz not null default now())");
+    await run("alter table nxtup.steps enable row level security");
+    const { rows: [{ done }] } = await run("select count(*)::int as done from nxtup.steps");
+    for (let i = done; i < STEPS.length; i++) {
+      await STEPS[i](run);
+      await run("insert into nxtup.steps (id) values ($1)", [i + 1]);
+    }
+    await run("commit");
+  } catch (e) {
+    await run("rollback").catch(() => {});
+    throw e;
+  } finally { client.release(); }
+  return STEPS.length;
+}
+// Checked once each time the server starts up.
+let checked;
+const ready = () => checked ??= migrate().catch(e => { checked = null; throw e; });
+
+const TABLES = "select tablename from pg_tables where schemaname = 'nxtup' order by 1";
+async function dump() {
+  const out = {};
+  for (const { tablename: t } of (await db().query(TABLES)).rows)
+    out[t] = (await db().query(`select coalesce(json_agg(x), '[]')::text as rows from nxtup."${t}" x`)).rows[0].rows;
+  return Object.fromEntries(Object.entries(out).map(([t, rows]) => [t, JSON.parse(rows)]));
+}
+// Puts a backup into empty tables. All of it goes in, or none of it.
+async function restore(data) {
+  await ready();
+  const client = await db().connect();
+  try {
+    await client.query("begin");
+    for (const [t, rows] of Object.entries(data)) {
+      if (t === "steps") continue;
+      const { rows: [{ n }] } = await client.query(`select count(*)::int as n from nxtup."${t}"`);
+      if (n) throw new Error(`The table ${t} is not empty, so nothing was restored`);
+      await client.query(`insert into nxtup."${t}" select * from json_populate_recordset(null::nxtup."${t}", $1::json)`, [JSON.stringify(rows)]);
+    }
+    await client.query("commit");
+  } catch (e) { await client.query("rollback"); throw e; } finally { client.release(); }
+}
+module.exports = { db, ready, scramble, dump, restore };

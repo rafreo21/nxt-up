@@ -1,1 +1,4 @@
-{ "regions": ["lhr1"] }
+{
+  "regions": ["lhr1"],
+  "crons": [{ "path": "/api/daily", "schedule": "0 4 * * *" }]
+}
