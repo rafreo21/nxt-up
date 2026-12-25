@@ -19,12 +19,20 @@ let current = shared || ALL.find(v => votes[v.id] !== "drop") || ALL[0];
 const playable = v => !broken.has(v.id) && votes[v.id] !== "drop";
 // A show is a short running order, such as the countdown. When it ends, the channel
 // carries on from the video it was on before the show started.
-const SPOT = window.SPOTLIGHT;
+let SPOT = window.ARTISTS[0], choices = [], picks = {}; // the server says whose week it is
 let TEN = window.TOP10.map(byId); // our own order until votes come in
 const SERVICES = { spotify: "Spotify", applemusic: "Apple Music", youtubemusic: "YouTube Music", soundcloud: "SoundCloud", amazonmusic: "Amazon Music" };
 const three = { name: "Today's three", items: PICKS.map(p => byId(p.id)) };
 const countdown = { name: "Top 10", items: [...TEN].reverse(), tag: v => `No. ${TEN.indexOf(v) + 1}` };
-const spotlight = { name: "Spotlight", items: SPOT.videos.map(byId).filter(Boolean) };
+const spotlight = { name: "Spotlight", items: [], tag: v => {
+  const next = choices.find(a => a.videos[0] === v.id);
+  return next && !SPOT.videos.includes(v.id) ? `Next week's artist? ${next.name}` : "";
+} };
+// The artist's own videos, then one from each name fans can pick from.
+const fillSpotlight = () => {
+  spotlight.items = [...new Set([...SPOT.videos, ...choices.map(a => a.videos[0])])].map(byId).filter(Boolean);
+};
+fillSpotlight();
 const SHOWS = { channel: null, three, countdown, spotlight };
 const keyOf = s => Object.keys(SHOWS).find(k => SHOWS[k] === s);
 let show = null, resume = current, page = "home";
@@ -72,12 +80,12 @@ function setPage(to, how) {
 function goHome() {
   // YouTube does not allow playing out of sight, so the video waits until you come back.
   clearTimeout(waiting); clearTimeout(skipping); player?.pauseVideo?.(); notice("");
-  setPage("home"); loadVotes(); draw();
+  setPage("home"); loadVotes(); callSpotlight().catch(() => {}); draw();
 }
 function openShow(key, how = "push", start) {
   const s = SHOWS[key];
   setPage(key, how);
-  if (s === spotlight) loadPhoto();
+  if (s === spotlight) { if (show !== spotlight) fillSpotlight(); loadPhotos(); }
   if (s === show && started) { player.playVideo(); return draw(); }
   if (s === countdown) rankSongs();
   const first = start && playable(start) ? start : s ? s.items.find(playable) : resume && playable(resume) ? resume : upNext()[0];
@@ -173,23 +181,84 @@ function drawShows() {
     a.setAttribute("aria-label", `${SPOT.name} on ${SERVICES[k]}, opens a new tab`);
     li.append(a); return li;
   }));
-  $("spotlist").replaceChildren(...spotlight.items.map(v => {
+  $("spotlist").replaceChildren(...SPOT.videos.map(byId).filter(Boolean).map(v => {
     const li = document.createElement("li");
     li.append(songButton(v, { from: spotlight })); return li;
   }));
 }
-// The artist's picture, straight from Spotify each time. Spotify's rules: whole picture, nothing on
-// top, their logo and a link back, and no copy kept by us. If it does not arrive, the page does without.
-async function loadPhoto() {
-  if (!SPOT.links.spotify || !$("photo").hidden) return;
-  $("photo").href = SPOT.links.spotify;
+// Artists' pictures come straight from Spotify each time. Spotify's rules: whole picture, nothing on
+// top, their logo and a link back, and no copy kept by us. If one does not arrive, the page does without.
+function photo(link, artist) {
+  link.hidden = true; link.href = artist.links.spotify; link.target = "_blank"; link.rel = "noopener";
+  link.className = "photo";
+  link.innerHTML = '<img alt="" width="150" height="150"><span><svg aria-hidden="true"><use href="#s-spotify"/></svg>Photo: Spotify</span>';
+  const img = link.firstChild;
+  img.alt = artist.name; img.onload = () => { link.hidden = false; };
+  fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(artist.links.spotify)).then(r => r.json())
+    .then(d => { if (d.thumbnail_url?.startsWith("https://")) img.src = d.thumbnail_url; }).catch(() => {});
+  return link;
+}
+let photographed = "";
+function loadPhotos() {
+  const who = [SPOT, ...choices].map(a => a.key).join();
+  if (who === photographed) return;
+  photographed = who;
+  photo($("photo"), SPOT);
+  document.querySelectorAll("#choices li").forEach((li, i) => photo(li.querySelector("a"), choices[i]));
+}
+
+// ---- Fans pick next week's Spotlight. One pick each, and it can be changed until Sunday night.
+async function callSpotlight(options) {
+  const res = await fetch("api/spotlight", options);
+  if (!res.ok) throw new Error(res.status);
+  const data = await res.json(), find = k => window.ARTISTS.find(a => a.key === k);
+  const mine = store.get("spotpick", {});
+  picks = { week: data.week, counts: data.counts, mine: mine.week === data.week ? mine.artist : "" };
+  const next = data.choices.map(find).filter(Boolean), artist = find(data.artist) || SPOT;
+  if (artist !== SPOT || next.map(a => a.key).join() !== choices.map(a => a.key).join()) {
+    SPOT = artist; choices = next;
+    // Never swap the running order under someone who is watching it.
+    if (show !== spotlight) fillSpotlight(); else spotlight.items = [...new Set([...spotlight.items, ...choices.map(a => byId(a.videos[0])).filter(Boolean)])];
+    drawShows(); drawChoices(); draw();
+    if (page === "spotlight") loadPhotos();
+  }
+  drawPoll();
+}
+function drawChoices() {
+  $("poll").hidden = choices.length < 2;
+  $("choices").replaceChildren(...choices.map(a => {
+    const li = document.createElement("li"), el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    const words = el("div", "", ""), acts = el("div", "cardacts", ""), hear = el("button", "", ""), vote = el("button", "pick", "");
+    const link = el("a", "photo", ""); link.hidden = true;
+    words.append(el("h3", "", a.name), el("p", "", a.line), el("p", "tally", ""));
+    hear.type = vote.type = "button"; vote.dataset.key = a.key;
+    hear.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Hear it';
+    hear.setAttribute("aria-label", `Hear ${a.name}`);
+    hear.addEventListener("click", () => { play(byId(a.videos[0]), "tap", spotlight); scrollTo({ top: 0, behavior: "smooth" }); });
+    vote.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-keep"/></svg><span></span>';
+    vote.addEventListener("click", () => pickNext(a));
+    acts.append(vote, hear); li.append(link, words, acts); return li;
+  }));
+}
+function drawPoll() {
+  document.querySelectorAll("#choices li").forEach((li, i) => {
+    const a = choices[i], mine = picks.mine === a.key, n = picks.counts[a.key] || 0, b = li.querySelector(".pick");
+    b.setAttribute("aria-pressed", mine); b.lastChild.textContent = mine ? "Your pick" : "Pick";
+    b.setAttribute("aria-label", mine ? `${a.name} is your pick` : `Pick ${a.name} for next week`);
+    li.querySelector(".tally").textContent = `${n} ${n === 1 ? "vote" : "votes"}`;
+  });
+}
+async function pickNext(a) {
+  if (picks.mine === a.key) return;
   try {
-    const res = await fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(SPOT.links.spotify));
-    const { thumbnail_url } = await res.json(), img = $("photo").querySelector("img");
-    if (!thumbnail_url?.startsWith("https://")) return;
-    img.onload = () => { $("photo").hidden = false; };
-    img.alt = SPOT.name; img.src = thumbnail_url;
-  } catch {}
+    const before = picks.week;
+    store.set("spotpick", { week: before, artist: a.key });
+    await callSpotlight({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ artist: a.key, voter }) });
+    $("picked").textContent = `You picked ${a.name}. You can change your mind until Sunday night.`;
+  } catch {
+    store.set("spotpick", { week: picks.week, artist: picks.mine });
+    $("picked").textContent = "Your pick did not go through. Try again.";
+  }
 }
 function drawPicks() {
   $("pickday").textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long" }).format(new Date()) + ". Three new ones tomorrow.";
@@ -479,7 +548,7 @@ document.querySelector(".logo").addEventListener("click", e => { e.preventDefaul
 addEventListener("popstate", e => e.state?.page && e.state.page !== "home" ? openShow(e.state.page, null) : goHome());
 history.replaceState({ page: "home" }, "", location.pathname + location.search);
 
-drawPicks(); drawShows(); draw(); loadVotes();
+drawPicks(); drawShows(); draw(); loadVotes(); callSpotlight().catch(() => {});
 const api = document.createElement("script");
 api.src = "https://www.youtube.com/iframe_api";
 api.onerror = () => notice("YouTube did not load. Check your connection, then reload the page.");

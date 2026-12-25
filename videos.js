@@ -138,7 +138,9 @@ const everything = [
   ["0hBehz8bguU", "Paloma", "Kaestyle & ODUMODUBLVCK", own],
   ["ZkbZ8NQFT0s", "Malaria", "Ayo Maff & Zinoleesky", own],
   ["RQOg16kmFJM", "Worship", "Asake & DJ Snake", own],
-  ["_hKuvfH1j_w", "My Healer", "Seyi Vibez & Omah Lay", own]
+  ["_hKuvfH1j_w", "My Healer", "Seyi Vibez & Omah Lay", own],
+  ["xgsa2p0lIPY", "Arike", "Kunmie"],
+  ["eTWHs68NUEE", "Prisoner", "Kunmie"]
 ];
 const freeAddress = location.hostname.endsWith(".vercel.app");
 window.CHANNEL = everything
@@ -205,21 +207,89 @@ window.TOP10 = [
   "ARtrZET7XSA", "rRjtTx49hkc", "DeJqNTY6j0I", "3-MyZbca1Qc", "GtTL76wmp7U"
 ].filter(id => window.CHANNEL.some(v => v.id === id)).slice(0, 10);
 
-// This week's rising artist. Check every fact before changing it.
-// Every artist needs `links`: their own profile on each service they use. Open each one and
-// match its songs first, because other people share names. Leave out only what does not exist.
-// Sources: thenativemag.com "These Rising Acts Could Take Over 2026" (16 June 2026),
-// turntablecharts.com and notjustok.com on the debut EP (17 and 18 April 2026).
-// The picture comes live from the artist's Spotify link, so check that link opens the right person.
-window.SPOTLIGHT = {
-  name: "Kidd Carder",
-  about: "A singer and rapper from Nigeria. The debut EP, Before I Blow, came out in April. In June, NATIVE magazine named Kidd Carder among the rising acts that could take over 2026.",
-  links: {
-    spotify: "https://open.spotify.com/artist/3XpBO9TZxfQtfKXg8guWYI",
-    applemusic: "https://music.apple.com/gb/artist/kidd-carder/1547714623",
-    youtubemusic: "https://music.youtube.com/channel/UCtTXu-GxtUnbNU1hfUMgCoA",
-    soundcloud: "https://soundcloud.com/kiddcarder",
-    amazonmusic: "https://music.amazon.com/artists/B08SBHFKTS/kidd-carder"
+// Spotlight artists. Fans pick next week's from three of these, and the change happens by itself on
+// Monday. The first is where it all began. Add new artists at the end and never change a `key`.
+// Check every fact before adding one, and leave out anything that will be untrue in a month.
+// Every artist needs `links`: their own profile on each service they use. Open each one and match its
+// songs first, because other people share names. Leave out only what does not exist or is not certain.
+// The picture comes live from the Spotify link, so check that link opens the right person.
+// `videos` must also be in the channel above. The first one plays when fans are choosing.
+window.ARTISTS = [
+  {
+    // thenativemag.com "These Rising Acts Could Take Over 2026" (16 June 2026), turntablecharts.com
+    // and notjustok.com on the debut EP (17 and 18 April 2026).
+    key: "kidd-carder", name: "Kidd Carder", line: "A singer and rapper from Nigeria.",
+    about: "A singer and rapper from Nigeria. The debut EP, Before I Blow, came out in April 2026. In June, NATIVE magazine named Kidd Carder among the rising acts that could take over 2026.",
+    links: {
+      spotify: "https://open.spotify.com/artist/3XpBO9TZxfQtfKXg8guWYI",
+      applemusic: "https://music.apple.com/gb/artist/kidd-carder/1547714623",
+      youtubemusic: "https://music.youtube.com/channel/UCtTXu-GxtUnbNU1hfUMgCoA",
+      soundcloud: "https://soundcloud.com/kiddcarder",
+      amazonmusic: "https://music.amazon.com/artists/B08SBHFKTS/kidd-carder"
+    },
+    videos: ["4u5QGca30BM", "5TUNZ6jIJck", "ANp2nmezljU"]
   },
-  videos: ["4u5QGca30BM", "5TUNZ6jIJck", "ANp2nmezljU"]
-};
+  {
+    // thenativemag.com (16 June 2026), dazeddigital.com interview (spring 2026).
+    key: "zaylevelten", name: "Zaylevelten", line: "A rapper from Nigeria's new school.",
+    about: "A rapper from Nigeria's new school. The tape, then 1t g0t crazy, came out in 2025, and in June 2026 NATIVE magazine put Zaylevelten among the rising acts that could take over the year.",
+    links: {
+      spotify: "https://open.spotify.com/artist/6eEW31SqGa8zKe3ibfTCdH",
+      applemusic: "https://music.apple.com/gb/artist/zaylevelten/1718414006",
+      youtubemusic: "https://music.youtube.com/channel/UC4TqE_tjWvYkqyWx5SVuyBQ",
+      soundcloud: "https://soundcloud.com/aizay-outre",
+      amazonmusic: "https://music.amazon.co.uk/artists/B0CNZKKH9S/zaylevelten"
+    },
+    videos: ["PVHveIIaBms", "HmeJU3aYmkE", "pgMAfd4i-P0"]
+  },
+  {
+    // ghanaplug.com on Apple Music Up Next (April 2026). No Amazon Music page found.
+    key: "rcee", name: "RCEE", line: "From Ghana. Raised in Kumasi, based in Accra.",
+    about: "From Ghana: raised in Kumasi and based in Accra. Apple Music chose RCEE as its Up Next artist in Ghana in April 2026. The EP to start with is How Did We Get Here?",
+    links: {
+      spotify: "https://open.spotify.com/artist/5aMc9Z99UvAnSOGYAlZsHb",
+      applemusic: "https://music.apple.com/gb/artist/rcee/1609472332",
+      youtubemusic: "https://music.youtube.com/channel/UCkqnRC7SFUQ9A-B6L4VtW1g",
+      soundcloud: "https://soundcloud.com/rcee-sc"
+    },
+    videos: ["Osqf2uHZ-_k", "18aFcSNplCY", "WCzP5AT5zzE"]
+  },
+  {
+    // musicinafrica.net (August 2026). The SoundCloud pages with this name have no songs on them.
+    key: "abigail-chams", name: "Abigail Chams", line: "From Tanzania. Sings in English, Swahili and French.",
+    about: "A singer from Tanzania who moves between English, Swahili and French, sometimes in the same song. Me Too and Lala, both with Harmonize, are good places to start.",
+    links: {
+      spotify: "https://open.spotify.com/artist/3jFSzxz2HWuQ7fDishuCE8",
+      applemusic: "https://music.apple.com/gb/artist/abigail-chams/1474194821",
+      youtubemusic: "https://music.youtube.com/channel/UCWvWr2aHMQ67wN8U3ewt1fQ",
+      amazonmusic: "https://music.amazon.co.uk/artists/B0B3F5LNWT/abigail-chams"
+    },
+    videos: ["ORKLOxIFRbc", "qCOsfkUKMfI", "H7dgjIR33dg"]
+  },
+  {
+    // pulse.ng on Billboard (26 November 2025), okayafrica.com (20 July 2026).
+    // Amazon Music has a Mavo page, but it is not certain that it is the same person.
+    key: "mavo", name: "Mavo", line: "From Nigeria. Optometrist turned pop star.",
+    about: "An optometrist turned pop star from Nigeria. Escaladizzy was the big one, and Billboard named Mavo its African Rookie of the Month in November 2025.",
+    links: {
+      spotify: "https://open.spotify.com/artist/1VBjib1ykqXxss9Tw5YuR9",
+      applemusic: "https://music.apple.com/gb/artist/mavo/1680875385",
+      youtubemusic: "https://music.youtube.com/channel/UCj2_n_6q1dk5aG-cZ1Drdmg",
+      soundcloud: "https://soundcloud.com/mavo-sc"
+    },
+    videos: ["Sx_mlTy6qQg", "bYYjCa3Jztw", "1s2qrmf0WFs"]
+  },
+  {
+    // pulse.ng (5 March 2025), musicinafrica.net, interspacemusic.com and bellanaija.com (August 2026).
+    key: "kunmie", name: "Kunmie", line: "From Ajegunle in Lagos.",
+    about: "From Ajegunle in Lagos. Arike went viral in 2025, and the debut album, 22, followed in August 2026 with Olamide and Kizz Daniel on it.",
+    links: {
+      spotify: "https://open.spotify.com/artist/5PvHPCv7xxX9KclR4sJfoF",
+      applemusic: "https://music.apple.com/gb/artist/kunmie/1796590207",
+      youtubemusic: "https://music.youtube.com/channel/UCZ2oVQjkU-1XRMv_FfHUITA",
+      soundcloud: "https://soundcloud.com/kunmie-sc",
+      amazonmusic: "https://music.amazon.com/artists/B0842BN7CC/kunmie"
+    },
+    videos: ["xgsa2p0lIPY", "-l6OUMtyLuQ", "eTWHs68NUEE"]
+  }
+];

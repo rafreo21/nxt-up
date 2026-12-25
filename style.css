@@ -111,6 +111,16 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 .photo img{display:block;width:100%;height:auto;border-radius:4px}
 .photo span{display:flex;align-items:center;gap:6px;margin-top:8px}
 .photo svg{width:21px;height:21px;fill:currentColor}
+/* Picking next week's artist sits under the video, beside this week's artist. */
+.poll{grid-column:1;padding-top:28px}
+#choices{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#choices li{display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--w);border-radius:8px}
+#choices li>div:not(.cardacts){flex:1}
+#choices .photo{width:120px;color:inherit;font-size:12px}
+#choices .photo svg{fill:var(--k)}
+#choices h3{margin:0;font-size:20px;font-weight:850;font-stretch:108%;line-height:1.15}
+#choices p{font-size:15px;line-height:1.35;margin-top:4px}
+#choices .tally{font-weight:700}
 /* The artist's own profiles. */
 .links{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .links a{display:flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid #6b6047;border-radius:6px;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap}
@@ -142,6 +152,10 @@ summary span{font-weight:500;margin-left:8px}
 pre{font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#f0e6cf;padding:12px;margin:12px 0}
 .check button{margin-bottom:14px}
 footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height:1.4;padding:10px max(20px,calc(50% - 620px));display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 24px}
+@media(min-width:901px){
+  body[data-page=spotlight] main{grid-template-rows:auto 1fr}
+  body[data-page=spotlight] .side{grid-row:1/span 2;grid-column:2}
+}
 /* On a wide screen Up next runs from the video down to the footer, and scrolls inside. */
 @media(min-width:901px){
   body[data-page=channel] main{align-content:stretch;grid-template-rows:1fr;padding-bottom:20px}
@@ -155,6 +169,11 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .side:not(.next){padding-top:20px}
   .now{padding-block:14px;gap:16px}
   .next{margin-top:20px}
+  .poll{padding:24px 16px 0}
+  #choices{grid-template-columns:1fr}
+  #choices li{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:start}
+  #choices .photo{width:96px;grid-row:1/span 2}
+  #choices .photo[hidden]~*{grid-column:1/-1}
   .dark .row{padding-inline:16px}
   .next ol{margin-inline:-16px!important}
   header{padding:10px 16px}
@@ -195,7 +214,7 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .heart:hover,.heart[aria-pressed=true]:hover{background:var(--w);color:var(--red)}
   .boxes button:hover:not(:disabled){background:var(--w);color:var(--k)}
   .boxes button:hover:not(:disabled) .art{color:var(--k)}
-  .card button:hover:not(:disabled){background:var(--y)}
+  .card button:hover:not(:disabled),#choices button[aria-pressed=false]:hover,#choices button:not([aria-pressed]):hover{background:var(--y)}
   #back:hover{background:var(--w)}
   .photo:hover{color:var(--y)}
   .links a:hover{background:var(--y);border-color:var(--y);color:var(--k)}

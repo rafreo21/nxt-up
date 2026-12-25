@@ -54,24 +54,34 @@ const STEPS = [
       primary key (week, song, voter)
     )`);
     await run("alter table nxtup.votes enable row level security");
-    if (!process.env.KV_REST_API_URL || process.env.RESTORING) return;
-    // A brand new database starts from the newest backup, so moving to another one loses nothing.
-    const [saved] = await redis([["KEYS", "nxtup:backup:2*"]]);
-    if (saved.length) {
-      const [packed] = await redis([["GET", saved.sort().pop()]]);
-      const { votes } = JSON.parse(gunzipSync(Buffer.from(packed, "base64")));
-      return run("insert into nxtup.votes select * from json_populate_recordset(null::nxtup.votes, $1::json)", [JSON.stringify(votes)]);
-    }
-    // Without one, bring over the votes counted in Redis before this table existed.
-    const [keys] = await redis([["KEYS", "nxtup:voters:*"]]);
-    for (const key of keys) {
-      const [members] = await redis([["SMEMBERS", key]]);
-      const pairs = members.map(m => m.split("|"));
-      await run("insert into nxtup.votes (week, song, voter) select $1::date, * from unnest($2::text[], $3::text[]) on conflict do nothing",
-        [key.split(":").pop(), pairs.map(p => p[0]), pairs.map(p => scramble(p[1]))]);
-    }
+  },
+  async run => {
+    // Which artist had the Spotlight each week, and the three names fans could pick from.
+    await run("create table nxtup.spotlights (week date primary key, artist text not null, choices text[] not null)");
+    await run(`create table nxtup.spotlight_votes (
+      week date not null,
+      voter text not null,
+      artist text not null,
+      created_at timestamptz not null default now(),
+      primary key (week, voter)
+    )`);
+    await run("alter table nxtup.spotlights enable row level security");
+    await run("alter table nxtup.spotlight_votes enable row level security");
   }
 ];
+
+// A brand new database starts from the newest backup, so moving to another one loses nothing.
+async function refill(run) {
+  if (!process.env.KV_REST_API_URL || process.env.RESTORING) return;
+  const [saved] = await redis([["KEYS", "nxtup:backup:2*"]]);
+  if (!saved.length) return;
+  const [packed] = await redis([["GET", saved.sort().pop()]]);
+  await fill(run, JSON.parse(gunzipSync(Buffer.from(packed, "base64"))));
+}
+async function fill(run, data) {
+  for (const [t, rows] of Object.entries(data)) if (t !== "steps" && /^[a-z_]+$/.test(t))
+    await run(`insert into nxtup.${t} select * from json_populate_recordset(null::nxtup.${t}, $1::json)`, [JSON.stringify(rows)]);
+}
 
 async function migrate() {
   const { rows: [{ there }] } = await db().query("select to_regclass('nxtup.steps') is not null as there");
@@ -93,6 +103,7 @@ async function migrate() {
       await STEPS[i](run);
       await run("insert into nxtup.steps (id) values ($1)", [i + 1]);
     }
+    if (!done) await refill(run);
     await run("commit");
   } catch (e) {
     await run("rollback").catch(() => {});
@@ -117,12 +128,11 @@ async function restore(data) {
   const client = await db().connect();
   try {
     await client.query("begin");
-    for (const [t, rows] of Object.entries(data)) {
-      if (t === "steps") continue;
+    for (const { tablename: t } of (await client.query(TABLES)).rows) {
       const { rows: [{ n }] } = await client.query(`select count(*)::int as n from nxtup."${t}"`);
-      if (n) throw new Error(`The table ${t} is not empty, so nothing was restored`);
-      await client.query(`insert into nxtup."${t}" select * from json_populate_recordset(null::nxtup."${t}", $1::json)`, [JSON.stringify(rows)]);
+      if (n && t !== "steps") throw new Error(`The table ${t} is not empty, so nothing was restored`);
     }
+    await fill((sql, values) => client.query(sql, values), data);
     await client.query("commit");
   } catch (e) { await client.query("rollback"); throw e; } finally { client.release(); }
 }

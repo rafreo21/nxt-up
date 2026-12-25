@@ -5,7 +5,7 @@ A web channel for new Afrobeats videos, made for the UK. It switches on like an 
 - **Nonstop**: videos back to back.
 - **Today's three**: three picks and why. They change by themselves every day.
 - **Top 10**: a weekly countdown, ordered by fan votes.
-- **Spotlight**: one new artist each week, always with links to their own music profiles.
+- **Spotlight**: one new artist each week, always with links to their own music profiles. Fans pick the next one from three, and it changes by itself on Monday.
 
 Videos play in YouTube's own player. This is a test version.
 
@@ -13,10 +13,11 @@ Videos play in YouTube's own player. This is a test version.
 
 There is no build step. `npm install` fetches the one package the server code uses.
 
-- `videos.js`: the videos, daily picks, starting Top 10 and spotlight artist. Edit this to change what plays.
+- `videos.js`: the videos, daily picks, starting Top 10 and spotlight artists. Edit this to change what plays.
 - `app.js`: the player, the pages and the votes.
 - `style.css` and `index.html`: the look and the layout. `preview.png` shows when someone shares the link.
 - `api/votes.js`: counts votes, one per song per browser each week. Weeks start on Monday, UK time.
+- `api/spotlight.js`: whose week it is, the three names fans pick from, and their picks.
 - `api/_db.js`: the database tables and who can reach them. New tables are added here as numbered steps, and build themselves on the next visit.
 - `api/daily.js`: saves a backup every morning. `tools/restore.js` puts one back.
 

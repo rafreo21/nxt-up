@@ -1,18 +1,8 @@
 // Shared weekly votes, one per song per browser. GET reads the chart, POST adds or removes a vote.
-global.window = {};
-global.location = { hostname: "" };
-require("../videos.js");
+const { CHANNEL } = require("./_videos.js");
 const { db, ready, scramble } = require("./_db.js");
-const songs = new Set(global.window.CHANNEL.map(v => v.id));
-
-const DAY = 864e5;
-// The week starts on Monday in the UK. Its name is that Monday's date.
-function weekStart(now = new Date()) {
-  const uk = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(now);
-  const day = new Date(uk + "T00:00:00Z");
-  return new Date(day - ((day.getUTCDay() + 6) % 7) * DAY);
-}
-const name = date => date.toISOString().slice(0, 10);
+const { DAY, weekStart, name } = require("./_week.js");
+const songs = new Set(CHANNEL.map(v => v.id));
 
 async function chart(week, last) {
   const { rows } = await db().query(

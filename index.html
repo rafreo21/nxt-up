@@ -124,11 +124,18 @@
   <section class="side next" data-for="spotlight">
     <h2 id="who" class="who"></h2>
     <div class="bio">
-      <a id="photo" class="photo" target="_blank" rel="noopener" hidden><img alt="" width="150" height="150"><span><svg aria-hidden="true"><use href="#s-spotify"/></svg>Photo: Spotify</span></a>
+      <a id="photo" class="photo" hidden></a>
       <p id="about"></p>
     </div>
     <ul id="links" class="links" aria-label="Listen elsewhere"></ul>
     <ol id="spotlist" class="dark"></ol>
+  </section>
+
+  <section class="poll" id="poll" data-for="spotlight" hidden>
+    <h2>Who should be next?</h2>
+    <p class="chartnote">Pick one. The winner gets the Spotlight from Monday. Voting closes on Sunday at midnight.</p>
+    <ul id="choices"></ul>
+    <p id="picked" class="chartnote" role="status"></p>
   </section>
 </main>
 
