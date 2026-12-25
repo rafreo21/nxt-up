@@ -22,7 +22,7 @@ There is no build step.
 
 Import the repository into Vercel as it is, with no framework and no build command. For shared votes,
 connect an Upstash Redis database to the project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`;
-deploy again afterwards. Without them the site still works, votes stay on each device, and the page says so.
+deploy again afterwards. Vote counts are kept for 60 days under names that start with `nxtup:`. Without them the site still works, votes stay on each device, and the page says so.
 
 Some labels do not allow their videos on free `vercel.app` addresses. Those are marked `own` in `videos.js`
 and join the channel once the site has its own web address.
