@@ -292,9 +292,6 @@ button:active:not(:disabled){transform:translateY(2px)}
 @keyframes picture{from{clip-path:inset(calc(50vh - 2px) 0 calc(100% - 50vh - 2px) 0);filter:brightness(1.15)}to{clip-path:inset(0);filter:none}}
 /* ---- Battles, crews and the badge: under the video on the Top 10 page */
 #social{grid-column:1;padding-top:12px;display:grid;gap:14px}
-.steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border:2px dashed var(--k);border-radius:8px;font-size:14px}
-.steps b{width:100%}
-.steps button{min-height:32px;padding:4px 10px;font-size:13px}
 .social{padding:18px;background:var(--w);border-radius:8px}
 .social>p{margin:6px 0 14px;font-size:16px}
 .pick3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
@@ -302,10 +299,17 @@ button:active:not(:disabled){transform:translateY(2px)}
 .pick3 b,.pick3 span{display:block}
 .pick3 span{font-size:13px;font-weight:500}
 .pick3+.chartnote{margin:0 0 12px}
+.social h2:focus{outline:none}
+.social .small{margin:0 0 14px;font-size:13px}
+.social .mine{font-weight:700}
+.social .fields{margin-top:14px}
+.social .fields.one label{flex:0 1 280px}
+.social .wrong{margin:12px 0 0;color:var(--red);font-weight:700}
+.social[aria-busy]{opacity:.6}
 .versus{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .side3{padding:14px;border:2px solid var(--k);border-radius:8px}
 .side3.leads{background:var(--y)}
-.side3 h3,.called p{margin:0}
+.side3 h3,div.called p{margin:0}
 .side3 h3{font-size:18px;font-weight:850}
 .total{font-size:clamp(26px,3vw,36px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1.1;margin:2px 0 10px}
 .side3 ol,.crews{list-style:none;margin:0;padding:0}
@@ -316,17 +320,20 @@ button:active:not(:disabled){transform:translateY(2px)}
 .crews li{display:flex;align-items:center;gap:10px;padding:9px 0;line-height:1.3}
 .crews li+li{border-top:1px solid var(--k)}
 .crews div{flex:1}
+.crews .us{background:var(--y);margin-inline:-10px;padding-inline:10px;border-radius:6px}
+.crews button{min-height:36px;padding:4px 12px;font-size:14px}
 .crews .n{flex:none;font-size:15px;font-weight:700}
 .kinds{display:flex;gap:8px;margin:12px 0}
 .fields select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:500}
-.called{display:flex;align-items:center;gap:18px;margin-top:12px}
-.called p{margin-bottom:10px;font-size:16px}
-.mark{flex:none;display:grid;place-content:center;width:112px;height:112px;border-radius:50%;background:var(--k);color:var(--y);font-size:22px;font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:.95;text-align:center;transform:rotate(-8deg)}
+div.called{display:flex;align-items:center;gap:18px;margin-top:12px}
+div.called p{margin-bottom:10px;font-size:16px}
+div.called img{flex:none;width:132px;height:132px;margin:-8px}
 @media(min-width:901px){
   body[data-page=countdown] main{grid-template-rows:auto 1fr}
   body[data-page=countdown] .side{grid-row:1/span 2;grid-column:2}
 }
-@media(max-width:900px){#social{padding:20px 16px 0}}
+/* A friend's link: on a phone what they sent comes straight after the video, ahead of the chart. */
+@media(max-width:900px){#social{padding:20px 16px 0}body.invited[data-page=countdown] main{display:flex;flex-direction:column}body.invited .side{order:2}}
 @media(max-width:520px){.pick3{grid-template-columns:1fr 1fr}.versus{gap:8px}.side3{padding:11px}}
 @media(hover:hover){.social button[aria-pressed=false]:hover:not(:disabled),.social button:not([aria-pressed]):hover:not(:disabled){background:var(--y);color:var(--k)}}
 /* ---- Privacy page: plain reading on cream */

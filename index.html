@@ -147,8 +147,12 @@
     <ol id="spotlist" class="dark"></ol>
   </section>
 
-  <!-- Friend battles, crews and the badge. A preview, only with ?social=preview in the address. -->
-  <div id="social" data-for="countdown" hidden></div>
+  <!-- Friend battles, crews and the "I called it" badge: social.js fills these in. -->
+  <div id="social" data-for="countdown" hidden>
+    <section class="social" id="battle"></section>
+    <section class="social" id="crew"></section>
+    <section class="social" id="called" hidden></section>
+  </div>
 
   <section class="poll" id="poll" data-for="spotlight" hidden>
     <h2>Who should be next?</h2>
@@ -174,6 +178,8 @@
 </footer>
 </div>
 <script src="videos.js"></script>
+<script src="places.js"></script>
 <script src="app.js"></script>
+<script src="social.js"></script>
 </body>
 </html>

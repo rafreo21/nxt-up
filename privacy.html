@@ -15,7 +15,7 @@
   <a class="logo" href="./">Nxt Up</a>
   <h1>What we keep and why</h1>
   <p>Nxt Up is run by ehllo Ltd, which is responsible for looking after your details. You can reach us at <a href="mailto:support@ehllo.io">support@ehllo.io</a>.</p>
-  <p>You can watch and vote without telling us who you are. We only ask for your name and email if you want our emails.</p>
+  <p>You can watch and vote without telling us who you are. We only ask for your email if you want our emails, and your first name for those and for friend battles.</p>
 
   <h2>If you watch or vote</h2>
   <p>Your browser gets a random code. We use it to count one vote per song each week, and one Spotlight pick. We keep a scrambled copy of the code beside your votes. It does not tell us who you are.</p>
@@ -24,13 +24,18 @@
   <p>We keep your first name, your email address, the day you said yes, and your votes. We use them to send you three kinds of email: your song moved, the Top 10 is out, or a friend beat you. Never more than two a week.</p>
   <p>We only do this because you ticked the box. You can change your mind at any time, and watching and voting will still work.</p>
 
+  <h2>If you battle a friend or join a crew</h2>
+  <p>We keep the first name you type, your three songs and who the battle is with. Anyone who opens your battle link before a friend takes it can see your first name. After that, only you and that friend can see the battle. We delete it after two months, or after two weeks if nobody takes it.</p>
+  <p>We also keep which crew you are in. Everyone can see a uni or city crew and its votes, but not who is in it. A group chat's name is only shown to people who have its link.</p>
+  <p>We do this so the game you chose to play works. You can leave a crew, or remove everything with the button below.</p>
+
   <h2>Where it is kept</h2>
   <p>In a database in London, run by Supabase. Vercel runs the website, and Upstash holds a backup copy. Some of them may handle details outside the UK. We will name the company that sends the emails here before we send any.</p>
-  <p>To stop abuse, when you use the form we keep a scrambled copy of your internet address for one hour.</p>
+  <p>To stop abuse, when you sign up, battle or join a crew we keep a scrambled copy of your internet address for one hour.</p>
   <p>We do not sell your details or give them to advertisers.</p>
 
   <h2>How long we keep it</h2>
-  <p>Until you stop the emails or ask us to delete your details. Backup copies go after 30 days.</p>
+  <p>Battles go after two months. We keep the rest until you remove it or ask us to delete it. Backup copies go after 30 days.</p>
 
   <h2>Other companies on the page</h2>
   <p>Videos play in YouTube's player, so Google can see that you watched and may use cookies. See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Artist pictures come from Spotify and the lettering comes from Google Fonts, so those companies see your internet address when the page loads.</p>
@@ -41,12 +46,12 @@
   <p>If you are unhappy with our answer, you can complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner's Office</a>.</p>
 
   <h2>Remove your details</h2>
-  <p>If you signed up on this browser, you can remove your name and email now. Your votes stay, without your name.</p>
-  <p><button id="remove" type="button">Remove my name and email</button></p>
+  <p>You can remove your name and email, your battles and your crew now, from the browser you used. Your battles also go for the friends you played. Your votes stay, without your name.</p>
+  <p><button id="remove" type="button">Remove my details</button></p>
   <p id="removed" role="status"></p>
 
   <h2>Age</h2>
-  <p>You must be 13 or over to ask for emails.</p>
+  <p>You must be 13 or over to ask for emails or battle a friend.</p>
 </main>
 <script>
 // Works from the browser that signed up, or from the link at the bottom of an email.
@@ -54,13 +59,14 @@ const store = k => { try { return JSON.parse(localStorage.getItem("nxtup." + k))
 const stop = new URLSearchParams(location.search).get("stop");
 document.getElementById("remove").addEventListener("click", async e => {
   const say = document.getElementById("removed"), voter = store("voter"), b = e.currentTarget;
-  if (!stop && !store("fan")) { say.textContent = "You have not signed up on this browser. Write to us and we will remove your details."; return; }
+  if (!stop && !voter) { say.textContent = "This browser has not used Nxt Up. Write to us and we will remove your details."; return; }
   b.disabled = true;
   try {
-    const res = await fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(stop ? { stop } : { remove: true, voter }) });
-    if (!res.ok) throw 0;
-    try { localStorage.removeItem("nxtup.fan"); localStorage.setItem("nxtup.notnow", Date.now()); } catch {}
-    say.textContent = "Done. Your name and email are removed, and you will get no emails. Backup copies go within 30 days.";
+    const send = async (to, body) => { const res = await fetch("api/" + to, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!res.ok) throw 0; };
+    if (stop) await send("fans", { stop });
+    if (voter) { await send("fans", { remove: true, voter }); await send("social", { do: "forget", voter }); }
+    try { localStorage.removeItem("nxtup.fan"); localStorage.removeItem("nxtup.name"); localStorage.setItem("nxtup.notnow", Date.now()); } catch {}
+    say.textContent = "Done. Your details are removed, and you will get no emails. Backup copies go within 30 days.";
   } catch { say.textContent = "That did not work. Try again, or write to us."; b.disabled = false; }
 });
 </script>

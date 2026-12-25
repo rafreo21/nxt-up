@@ -2,4 +2,6 @@
 global.window ??= {};
 global.location ??= { hostname: "" };
 require("../videos.js");
-module.exports = { CHANNEL: global.window.CHANNEL, ARTISTS: global.window.ARTISTS };
+require("../places.js");
+const { CHANNEL, ARTISTS, TOP10, PLACES, credited } = global.window;
+module.exports = { CHANNEL, ARTISTS, TOP10, PLACES, credited };

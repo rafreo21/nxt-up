@@ -87,7 +87,7 @@ function openShow(key, how = "push", start) {
   setPage(key, how);
   if (s === spotlight) { if (show !== spotlight) fillSpotlight(); loadPhotos(); }
   if (s === show && started) { player.playVideo(); return draw(); }
-  if (s === countdown) rankSongs();
+  if (s === countdown) { rankSongs(); window.social?.refresh(); }
   const first = start && playable(start) ? start : s ? s.items.find(playable) : resume && playable(resume) ? resume : upNext()[0];
   if (!first) return notice("Every video in this show is out of your channel. Open Nonstop to bring some back.");
   play(first, "tap", s);
@@ -103,8 +103,9 @@ function draw() {
   $("show").textContent = tag || ""; $("show").hidden = !tag;
   $("open").disabled = !ready;
   // Someone with a shared link goes straight to that video. Everyone else picks a show.
-  $("openLabel").textContent = !ready ? "Loading" : shared ? `Play ${shared.title}` : "Switch on";
-  $("first").textContent = shared ? shared.artist : "Tap anywhere";
+  const invite = params.has("battle") ? "Take the battle" : params.has("crew") ? "See the crew" : "";
+  $("openLabel").textContent = !ready ? "Loading" : invite || (shared ? `Play ${shared.title}` : "Switch on");
+  $("first").textContent = invite ? "A friend invited you" : shared ? shared.artist : "Tap anywhere";
   document.title = started && page !== "home" ? `${current.title} by ${current.artist} | Nxt Up` : "Nxt Up: nonstop Afrobeats videos";
   $("main").disabled = !ready;
   $("mainLabel").textContent = !ready ? "Loading" : started ? "Next video" : "Play";
@@ -395,7 +396,7 @@ async function keepAwake() {
 }
 
 // ---- Shared votes. Hearts count for one week. Dropping a video only changes your own channel.
-let sharing = false, counts = {}, base = window.TOP10;
+let sharing = false, counts = {}, inOrder = window.TOP10;
 let voter = store.get("voter", null);
 if (!voter) {
   const hex = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, "0")).join("");
@@ -409,20 +410,15 @@ async function callVotes(options) {
     for (const id in votes) if (votes[id] === "keep") delete votes[id];
     store.set("votes", votes); store.set("week", data.week);
   }
-  sharing = true; counts = data.counts;
-  base = [...Object.keys(data.last).sort((a, b) => data.last[b] - data.last[a]), ...window.TOP10];
+  sharing = true; counts = data.counts; inOrder = data.order;
 }
 async function loadVotes() {
   try { await callVotes(); } catch { return; } // without it, our own order stays
   if (page !== "countdown") rankSongs();
   draw();
 }
-// Most votes first. Ties and songs without votes follow last week's chart, then our own order.
-function ranking() {
-  const ids = [...new Set([...base, ...Object.keys(counts)])];
-  const at = new Map(ids.map((id, i) => [id, i]));
-  return ids.filter(byId).sort((a, b) => (counts[b] || 0) - (counts[a] || 0) || at.get(a) - at.get(b));
-}
+// The server puts the songs in order, so the chart, battles and badges always agree.
+const ranking = () => inOrder.filter(byId);
 function rankSongs() {
   TEN = ranking().slice(0, 10).map(byId);
   countdown.items = [...TEN].reverse();
@@ -437,6 +433,7 @@ async function setVote(v, kind, row) {
   try {
     await callVotes({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: v.id, voter, on }) });
     if (on) { votes[v.id] = "keep"; store.set("votes", votes); showCard(v, row); }
+    if (page === "countdown") window.social?.refresh();
   } catch {
     if (before) votes[v.id] = before; else delete votes[v.id];
     store.set("votes", votes);
@@ -466,9 +463,9 @@ async function showCard(v, row) {
   $("art").src = canvas.toDataURL();
   $("card").hidden = false;
 }
-async function paint(v, place) {
+async function paint(v, place, called, on = canvas) {
   try { await Promise.all([document.fonts.load("900 200px Archivo"), document.fonts.load("600 50px Archivo")]); } catch {}
-  const c = canvas.getContext("2d"), W = 1080, H = 1350, M = 80, Y = "#f7b500", K = "#15120c";
+  const c = on.getContext("2d"), W = 1080, H = 1350, M = 80, Y = "#f7b500", K = "#15120c";
   const font = (weight, size) => { c.font = `${weight} ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`; };
   const text = (s, x, y, weight, size, color, tight = 0) => {
     font(weight, size); c.fillStyle = color; if ("letterSpacing" in c) c.letterSpacing = tight * size + "px"; c.fillText(s, x, y);
@@ -487,7 +484,7 @@ async function paint(v, place) {
   c.textBaseline = "alphabetic";
   c.fillStyle = Y; c.fillRect(0, 0, W, H);
   c.fillStyle = K; c.fillRect(0, H - 250, W, 250);
-  text("I voted for", M, 165, 800, 64, K, -.02);
+  text(called ? "I called it" : "I voted for", M, 165, 800, 64, K, -.02);
   let size = 230, lines;
   do { size -= 8; lines = wrap(v.title, 900, size, -.04); } while (size > 70 && (lines.length > 3 || !fits(lines) || lines.length * size > 560));
   let y = 215 + size * .78;
@@ -496,7 +493,11 @@ async function paint(v, place) {
   do { small -= 3; by = wrap(v.artist, 700, small, -.01); } while (small > 34 && by.length > 2);
   y += small * 1.2 - size * .7;
   for (const l of by) { text(l, M, y, 700, small, K, -.01); y += small * 1.2; }
-  if (place) {
+  if (called) {
+    const badge = Object.assign(new Image(), { src: "badge-black.webp" });
+    try { await badge.decode(); c.drawImage(badge, W - M - 290, 775, 320, 320); } catch {}
+    text("My vote came before", M, H - 388, 700, 42, K); text("it reached the Top 10", M, H - 335, 700, 42, K);
+  } else if (place) {
     text(`No. ${place}`, M, H - 330, 900, 150, K, -.05);
     const x = M + c.measureText(`No. ${place}`).width + 34;
     text("on the fans'", x, H - 388, 700, 42, K); text("Top 10 this week", x, H - 335, 700, 42, K);
@@ -580,6 +581,7 @@ function start() {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (still || document.body.classList.contains("open")) openChannel();
   else { document.body.classList.add("warming"); setTimeout(openChannel, 260); }
+  if (params.has("battle") || params.has("crew")) return openShow("countdown");
   if (!shared) return;
   // A friend's vote opens on the chart, where you can vote too. Any other shared link just plays.
   const voted = params.has("vote");
@@ -630,5 +632,3 @@ const api = document.createElement("script");
 api.src = "https://www.youtube.com/iframe_api";
 api.onerror = () => notice("YouTube did not load. Check your connection, then reload the page.");
 document.head.append(api);
-
-if (params.get("social") === "preview") document.body.append(Object.assign(document.createElement("script"), { src: "social.js" }));

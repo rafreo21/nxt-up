@@ -1,19 +1,9 @@
 // Fans who want emails. POST { name, email, yes, voter } keeps their details. POST { remove, voter } or
 // { stop } deletes them. It never says whether an address is already here, and never gives details back.
-const { createHash } = require("crypto");
 const { db, ready, scramble } = require("./_db.js");
-const { redis } = require("./_redis.js");
+const tooMany = require("./_limit.js");
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M}'\u2019. -]{0,39}$/u, EMAIL = /^[^\s@<>"(),:;\\[\]]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const CODE = /^[0-9a-f-]{36}$/;
-
-// At most 20 tries an hour from one connection. The scrambled address is forgotten after that hour.
-async function tooMany(req) {
-  if (!process.env.KV_REST_API_URL) return false;
-  const from = String(req.headers["x-real-ip"] || "unknown");
-  const key = "nxtup:tries:" + createHash("sha256").update(process.env.KV_REST_API_TOKEN + from).digest("hex").slice(0, 32);
-  const [, n] = await redis([["SET", key, "0", "NX", "EX", "3600"], ["INCR", key]]);
-  return n > 20;
-}
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -22,7 +12,7 @@ module.exports = async (req, res) => {
     if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
     let body; try { body = req.body; } catch {}
     const { name, email, yes, voter, remove, stop } = body || {};
-    if (await tooMany(req)) return res.status(429).json({ error: "Too many tries. Wait an hour." });
+    if (await tooMany(req, "fans", 20)) return res.status(429).json({ error: "Too many tries. Wait an hour." });
     await ready();
     if (CODE.test(stop)) {
       await db().query("delete from nxtup.fans where stop::text = $1", [stop]);

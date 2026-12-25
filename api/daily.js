@@ -1,7 +1,7 @@
 // Runs every morning. Saves a copy of every table outside the main database and keeps 30 days of them.
 // The free database plan has no backups and goes to sleep after a quiet week. This covers both.
 const { gzipSync, gunzipSync } = require("zlib");
-const { ready, dump } = require("./_db.js");
+const { db, ready, dump } = require("./_db.js");
 const { redis } = require("./_redis.js");
 const { checkPictures } = require("./spotlight.js");
 
@@ -12,6 +12,10 @@ module.exports = async (req, res) => {
   try {
     const step = await ready();
     const swapped = await checkPictures(); // on a Monday this also brings in the artist fans chose
+    // Links nobody took go after two weeks, finished battles after two months, and empty group chats after a day.
+    await db().query("delete from nxtup.battles where created_at < now() - (case when b is null then interval '14 days' else interval '60 days' end)");
+    await db().query(`delete from nxtup.crews c where kind = 'chat' and created_at < now() - interval '1 day'
+      and not exists (select from nxtup.members where crew = c.id)`);
     const region = (process.env.POSTGRES_URL.match(/\b[a-z]{2}-[a-z]+-\d\b/) || ["unknown"])[0];
     // Anyone can open this address, so it saves at most once every five minutes and never shows what is inside.
     const [fresh] = await redis([["SET", "nxtup:backup:pause", "1", "NX", "EX", "300"]]);

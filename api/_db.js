@@ -81,6 +81,29 @@ const STEPS = [
     )`);
     await run("create index on nxtup.fans (voter)");
     await run("alter table nxtup.fans enable row level security");
+  },
+  async run => {
+    // The badge: was the song outside the Top 10 at the time of the vote, and when did it get in?
+    await run("alter table nxtup.votes add column early boolean");
+    await run("create index on nxtup.votes (voter)");
+    await run("create table nxtup.reached (week date not null, song text not null, at timestamptz not null default now(), primary key (week, song))");
+    await run("create table nxtup.charts (week date primary key, songs text[] not null)");
+    // What friends see. The picture sits in its own table, which the backups leave out.
+    await run("create table nxtup.profiles (voter text primary key, name text not null, updated_at timestamptz not null default now())");
+    await run("create table nxtup.photos (voter text primary key, jpeg text, reported_at timestamptz)");
+    // A battle gets its week when the friend takes it.
+    await run(`create table nxtup.battles (
+      id text primary key, created_at timestamptz not null default now(), week date,
+      a text not null, a_songs text[] not null, b text, b_songs text[]
+    )`);
+    await run("create index on nxtup.battles (a)");
+    await run("create index on nxtup.battles (b)");
+    // Anyone can start a crew for a uni or city, but only one for each artist. Each fan is in one crew.
+    await run("create table nxtup.crews (id text primary key, kind text not null, name text not null, artist text not null, created_at timestamptz not null default now())");
+    await run("create unique index on nxtup.crews (kind, name, artist) where kind <> 'chat'");
+    await run("create table nxtup.members (voter text primary key, crew text not null, joined_at timestamptz not null default now())");
+    await run("create index on nxtup.members (crew)");
+    for (const t of ["reached", "charts", "profiles", "photos", "battles", "crews", "members"]) await run(`alter table nxtup.${t} enable row level security`);
   }
 ];
 
@@ -132,7 +155,7 @@ const ready = () => checked ??= migrate().catch(e => { checked = null; throw e; 
 const TABLES = "select tablename from pg_tables where schemaname = 'nxtup' order by 1";
 async function dump() {
   const out = {};
-  for (const { tablename: t } of (await db().query(TABLES)).rows)
+  for (const { tablename: t } of (await db().query(TABLES)).rows) if (t !== "photos") // too big, and fans expect them gone when deleted
     out[t] = (await db().query(`select coalesce(json_agg(x), '[]')::text as rows from nxtup."${t}" x`)).rows[0].rows;
   return Object.fromEntries(Object.entries(out).map(([t, rows]) => [t, JSON.parse(rows)]));
 }
