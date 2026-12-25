@@ -630,3 +630,5 @@ const api = document.createElement("script");
 api.src = "https://www.youtube.com/iframe_api";
 api.onerror = () => notice("YouTube did not load. Check your connection, then reload the page.");
 document.head.append(api);
+
+if (params.get("social") === "preview") document.body.append(Object.assign(document.createElement("script"), { src: "social.js" }));
