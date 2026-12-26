@@ -18,7 +18,7 @@ body:not(.open) #app{position:absolute;inset:0;overflow:hidden;visibility:hidden
 #gate{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;color:var(--w)}
 #open{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:24px;padding:24px clamp(20px,4vw,56px);border:0;border-radius:0;background:none;color:inherit;text-align:left;white-space:normal;opacity:1}
 .tag{font-size:17px;font-weight:400}
-.name{font-size:min((100vw - 2*clamp(20px,4vw,56px))/4.25,52vh);font-weight:900;font-stretch:118%;letter-spacing:-.05em;line-height:.85;color:var(--y);margin-left:-.04em;white-space:nowrap}
+.name{display:block;width:100%;max-width:200vh;height:auto}
 /* Lifted off the bottom edge so it reads with the name, not with the small print. */
 .go{display:flex;align-items:center;gap:18px;margin-bottom:clamp(20px,11vh,120px)}
 .go b{display:block;font-size:24px;font-weight:850;line-height:1.15}
@@ -29,14 +29,15 @@ body:not(.open) #app{position:absolute;inset:0;overflow:hidden;visibility:hidden
 #gate p{padding:0 clamp(20px,4vw,56px) 20px;font-size:12px;color:rgb(233 223 200/.75)}
 
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;max-width:1280px;margin:auto}
-.logo{font-size:30px;font-weight:900;font-stretch:118%;letter-spacing:-.03em;text-decoration:none;line-height:1.2;white-space:nowrap}
+.logo{display:block;border-bottom:4px solid transparent;padding-top:4px}
+.logo img{display:block;width:auto;height:32px}
 header p{font-weight:600;text-align:right;line-height:1.2}
 #where{font-size:17px;font-weight:700;line-height:1.2;margin-left:auto}
 #where:focus{outline:none}
 body[data-page=home] :is(#back,#page){display:none}
 body:not([data-page=home]) #home{display:none}
 /* On a show page the way back comes first, then the show's name, then the logo. */
-body:not([data-page=home]) .logo{order:3;margin-left:auto;font-size:24px}
+body:not([data-page=home]) .logo{order:3;margin-left:auto}
 body:not([data-page=home]) #where{margin:0;font-size:24px;font-weight:850;font-stretch:108%}
 #back{background:var(--k);color:var(--w)}
 body[data-page=channel] [data-for]:not([data-for=channel]),
@@ -263,7 +264,7 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   #back:hover{background:var(--w)}
   .photo:hover{color:var(--y)}
   .links a:hover{background:var(--y);border-color:var(--y);color:var(--k)}
-  .logo:hover{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:4px}
+  .logo:hover{border-color:currentColor}
   :is(footer,#gate) a:hover{color:var(--y);text-decoration-thickness:2px}
   summary:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 }
@@ -348,7 +349,7 @@ div.called img{flex:none;width:132px;height:132px;margin:-8px}
 .paper h1{margin:28px 0 12px;font-size:clamp(34px,7vw,52px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1}
 .paper h2{margin:30px 0 8px}
 .paper p+p{margin-top:10px}
-.paper .logo{display:inline-block;visibility:visible;color:var(--k);font-size:24px}
+.paper .logo{display:inline-block;visibility:visible;color:var(--k)}
 /* Sharing */
 @media(hover:hover){.places :is(a,button):hover{background:var(--k);color:var(--w)}.quiet:hover:not(:disabled){background:var(--y)}}
 .pick3{margin-top:12px}

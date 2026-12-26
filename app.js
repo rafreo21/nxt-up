@@ -561,11 +561,19 @@ async function paintVote(v, place) {
   let size = 212, title;
   do { size -= 2; font(900, size, -.05); title = wrap(v.title); }
   while (size > 60 && (title.length > 3 || title.some(l => wide(l) > WIDE) || (title.length - 1) * size * .9 + size * .74 > 330));
-  title.forEach((l, i) => c.fillText(l, M - size * .05, 1406 - (title.length - 1 - i) * size * .9));
+  const foot = Math.min(1406, 1434 - c.measureText(title.at(-1)).actualBoundingBoxDescent); // a g or y must not touch the artist
+  title.forEach((l, i) => c.fillText(l, M - size * .05, foot - (title.length - 1 - i) * size * .9));
   let small = 49;
   do font(700, --small, -.01); while (small > 28 && wide(v.artist) > WIDE);
   c.fillText(v.artist, M, 1482, WIDE);
-  font(900, 52, -.04); c.textAlign = "right"; c.fillText("Nxxtup", W - M, 1603);
+  await paintLogo(c, "black", W - M, 1606, 60);
+}
+// The logo, with its bottom right corner at x, y
+async function paintLogo(c, colour, x, y, height) {
+  const logo = Object.assign(new Image(), { src: `logo-${colour}.svg` });
+  try { await logo.decode(); } catch { return; }
+  const width = height * logo.naturalWidth / logo.naturalHeight;
+  c.drawImage(logo, x - width, y - height, width, height);
 }
 // The "I called it" card
 async function paintBadge(v, on) {
@@ -602,7 +610,7 @@ async function paintBadge(v, on) {
   try { await badge.decode(); c.drawImage(badge, W - M - 310, 800, 350, 350); } catch {}
   text("My vote came before", M, H - 308, 700, 42, K); text("it reached the Top 10", M, H - 255, 700, 42, K);
   text(location.host, M, H - 75, 600, 38, "#fffaf0");
-  text("Nxxtup", W - M - (font(900, 60), c.measureText("Nxxtup").width), H - 75, 900, 60, Y, -.03);
+  await paintLogo(c, "yellow", W - M, H - 70, 62);
 }
 // Links go through /s/, so the preview in a chat app names the song. See api/link.js.
 const songUrl = (v, voted) => `${location.origin}/s/${v.id}${voted ? "?vote" : ""}`;

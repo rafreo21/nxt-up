@@ -22,7 +22,7 @@ module.exports = (req, res) => {
 <meta property="og:site_name" content="Nxxtup">
 <meta property="og:title" content="${clean(title)}">
 <meta property="og:description" content="${clean(text)}">
-<meta property="og:image" content="${home}/nxxtup.png">
+<meta property="og:image" content="${home}/nxxtup.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Nxxtup">

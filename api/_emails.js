@@ -1,5 +1,6 @@
 // The three emails fans can ask for. Nothing sends them yet. Each takes plain details and gives back a
-// subject and a page that works in mail apps: tables, styles on each part, and no pictures to block.
+// subject and a page that works in mail apps: tables, and styles on each part. The logo is the only picture, and
+// apps that block pictures show the name in its place.
 const SITE = "https://nxxtup.vercel.app/";
 const safe = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const BIG = "font-family:'Arial Black',Arial,sans-serif;font-weight:900;letter-spacing:-.03em";
@@ -13,7 +14,7 @@ const page = ({ subject, peek, headline, body, button, link, stop }) => ({
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fffaf0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
 <tr><td style="background:#f7b500;padding:22px 24px 26px">
-<div style="${BIG};font-size:18px;color:#15120c">Nxxtup</div>
+<img src="${SITE}logo-email.png" alt="Nxxtup" width="131" height="32" style="display:block;border:0;${BIG};font-size:18px;color:#15120c">
 <h1 style="${BIG};margin:26px 0 0;font-size:36px;line-height:1.05;color:#15120c">${safe(headline)}</h1>
 </td></tr>
 <tr><td style="padding:22px 24px 8px;${TEXT}">${body}</td></tr>
