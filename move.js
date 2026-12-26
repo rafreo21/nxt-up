@@ -1,0 +1,24 @@
+// The site used to live at another address. A browser keeps saved votes and names for one address only, so
+// the old one sends people here and hands over what that browser had saved. The part after the # never
+// reaches a server, and it is only accepted once, and only straight from the old address.
+(() => {
+  const OLD = "nxt-up-seven.vercel.app", NEW = "https://nxxtup.vercel.app", MARK = "#move=";
+  if (location.hostname === OLD) {
+    const had = {};
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith("nxtup.")) had[k] = localStorage.getItem(k); } catch {}
+    location.replace(NEW + location.pathname + location.search + MARK + encodeURIComponent(JSON.stringify({ had, hash: location.hash })));
+    return;
+  }
+  if (!location.hash.startsWith(MARK)) return;
+  let sent = {};
+  try { sent = JSON.parse(decodeURIComponent(location.hash.slice(MARK.length))); } catch {}
+  const hash = /^#[\w-]{1,40}$/.test(sent.hash) ? sent.hash : "";
+  history.replaceState(null, "", location.pathname + location.search + hash);
+  try {
+    if (document.referrer !== `https://${OLD}/` || localStorage.getItem("nxtup.moved") || !sent.had?.["nxtup.voter"]) return;
+    // Anyone who has already voted or given a name here keeps what they have here.
+    const used = localStorage.getItem("nxtup.name") || Object.keys(JSON.parse(localStorage.getItem("nxtup.votes")) || {}).length;
+    if (!used) for (const [k, v] of Object.entries(sent.had)) if (/^nxtup\.[a-z]+$/.test(k) && typeof v === "string") localStorage.setItem(k, v);
+    localStorage.setItem("nxtup.moved", "true");
+  } catch {}
+})();

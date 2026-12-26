@@ -1,6 +1,6 @@
 // The three emails fans can ask for. Nothing sends them yet. Each takes plain details and gives back a
 // subject and a page that works in mail apps: tables, styles on each part, and no pictures to block.
-const SITE = "https://nxt-up-seven.vercel.app/";
+const SITE = "https://nxxtup.vercel.app/";
 const safe = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const BIG = "font-family:'Arial Black',Arial,sans-serif;font-weight:900;letter-spacing:-.03em";
 const TEXT = "font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#15120c";

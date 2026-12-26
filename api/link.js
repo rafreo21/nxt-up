@@ -11,7 +11,7 @@ module.exports = (req, res) => {
     : /^[\w-]{1,40}$/.test(id) && kind === "battle" ? [`/?battle=${id}`, "Can you beat my three songs?", "Pick yours on Nxxtup. Highest in the chart wins."]
     : /^[\w-]{1,40}$/.test(id) && kind === "crew" ? [`/?crew=${id}`, "Join my crew on Nxxtup", "Your votes count for the crew."]
     : ["/", "Nxxtup", "New Afrobeats videos, nonstop."];
-  const home = "https://nxt-up-seven.vercel.app";
+  const home = "https://nxxtup.vercel.app";
   res.setHeader("content-type", "text/html; charset=utf-8");
   res.setHeader("cache-control", "public, max-age=0, s-maxage=300");
   res.status(200).end(`<!DOCTYPE html>
@@ -22,7 +22,7 @@ module.exports = (req, res) => {
 <meta property="og:site_name" content="Nxxtup">
 <meta property="og:title" content="${clean(title)}">
 <meta property="og:description" content="${clean(text)}">
-<meta property="og:image" content="${home}/preview.png?v=2">
+<meta property="og:image" content="${home}/nxxtup.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Nxxtup">

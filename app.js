@@ -377,6 +377,7 @@ window.onYouTubeIframeAPIReady = () => {
           advancing = false;
           keepAwake(); draw(); moveBars();
         }
+        if (data === YT.PlayerState.PAUSED && left && Date.now() - left < 2000) cutOff = true;
         if (data === YT.PlayerState.ENDED) ended();
       },
       onError({ data }) {
@@ -394,6 +395,17 @@ window.onYouTubeIframeAPIReady = () => {
     }
   });
 };
+
+// ---- Phones stop the video when you leave for another app. It carries on when you come back,
+// but only if leaving is what stopped it.
+let left = 0, cutOff = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { left = player?.getPlayerState?.() === YT.PlayerState.PLAYING ? Date.now() : 0; cutOff = false; return; }
+  if (left && page !== "home" && (cutOff || Date.now() - left < 2000)) setTimeout(() => {
+    if (!document.hidden && page !== "home" && player.getPlayerState() === YT.PlayerState.PAUSED) player.playVideo();
+  }, 300);
+  left = 0;
+});
 
 // ---- Keep the screen on while watching
 let lock;
