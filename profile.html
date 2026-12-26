@@ -15,12 +15,17 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .me header{padding:0 0 14px;margin:0}
 .me section{margin-top:14px;padding:20px;background:var(--w);border-radius:8px}
 .me .card1{display:flex;align-items:center;gap:20px}
-.me .pic{width:128px;height:128px;font-size:58px}
+.me .mug{width:128px;height:128px;font-size:58px}
 .me h1{font-size:clamp(32px,8vw,52px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
 .me .card1 p{margin:6px 0 0;font-size:16px}
 .me .cardacts{margin-top:12px}
-.me label.b{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:6px;background:var(--k);color:var(--w);font-size:15px;font-weight:750;cursor:pointer}
-.me label.b:focus-within{outline:3px solid var(--k);outline-offset:3px}
+/* The whole circle opens the picture chooser. The pen shows that it can. */
+.avatar{position:relative;flex:none;border-radius:50%}
+.avatar.can{cursor:pointer}
+.avatar.can:focus-within{outline:3px solid var(--k);outline-offset:3px}
+.pen{position:absolute;right:0;bottom:0;display:none;place-items:center;width:38px;height:38px;border:3px solid var(--w);border-radius:50%;background:var(--k);color:var(--w)}
+.can .pen{display:grid}
+@media(hover:hover){.avatar.can:hover .pen{background:var(--y);color:var(--k)}}
 .me input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .me .small{margin:14px 0 0;font-size:14px}
 .me .wrong{margin:12px 0 0;color:var(--red);font-size:15px}
@@ -32,22 +37,22 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .code{margin:12px 0 0;font-size:34px;font-weight:900;letter-spacing:.06em}
 .code:empty,.me .cardacts:not(:has(>:not([hidden]))){display:none}
 .me[aria-busy=true]{opacity:.6}
-@media(max-width:480px){.me .card1{align-items:flex-start;gap:14px}.me .pic{width:96px;height:96px;font-size:44px}}
+@media(max-width:480px){.me .card1{align-items:flex-start;gap:14px}.me .mug{width:96px;height:96px;font-size:44px}}
 </style>
 </head>
 <body data-page="home">
-<svg hidden><symbol id="i-keep" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.4a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/></symbol></svg>
+<svg hidden><symbol id="i-keep" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.4a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/></symbol></svg>
 <main class="me">
   <header><a class="logo" href="./">Nxt Up</a></header>
   <p id="wait" role="status">Loading</p>
   <div id="all" hidden>
     <section>
       <div class="card1">
-        <div class="pic" id="pic"></div>
+        <label class="avatar" id="photo"><span class="mug" id="pic"></span><span class="pen"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><input id="file" type="file" accept="image/*"></label>
         <div>
           <h1 id="name">You</h1>
           <p id="crew" hidden></p>
-          <div class="cardacts" id="acts"><label class="b"><input id="file" type="file" accept="image/*"><span id="add">Add a picture</span></label><button id="off" type="button">Remove</button><button id="edit" type="button">Edit name</button></div>
+          <div class="cardacts" id="acts"><button id="edit" type="button">Edit name</button><button id="off" type="button">Remove picture</button></div>
         </div>
       </div>
       <form id="form" novalidate><label>First name<input id="first" name="given-name" autocomplete="given-name" maxlength="20"></label><button class="main" type="submit">Save</button></form>
@@ -102,10 +107,12 @@ function draw() {
   const typing = editing || !me.name;
   $("wait").hidden = true; $("all").hidden = false;
   $("name").textContent = me.name || "You";
-  $("pic").replaceChildren(me.photo ? Object.assign(new Image(), { src: me.photo, alt: "Your picture" }) : [...(me.name || "?")][0].toUpperCase());
+  $("pic").replaceChildren(me.photo ? Object.assign(new Image(), { src: me.photo, alt: "" }) : [...(me.name || "?")][0].toUpperCase());
   $("crew").hidden = !me.crew; if (me.crew) $("crew").textContent = `${me.crew.name}, backing ${me.crew.artist}`;
   $("form").hidden = !typing; $("acts").hidden = typing; $("off").hidden = !me.photo;
-  $("add").textContent = me.photo ? "Change picture" : "Add a picture";
+  // A picture needs a name first, so the pen waits for one.
+  $("photo").classList.toggle("can", !!me.name); $("file").disabled = !me.name;
+  $("file").setAttribute("aria-label", me.photo ? "Change picture" : "Add a picture"); $("photo").title = me.name ? $("file").getAttribute("aria-label") : "";
   const likes = me.likes.map(song).filter(Boolean);
   $("none").hidden = likes.length; $("more").hidden = all || likes.length <= 10;
   $("liked").replaceChildren(...likes.slice(0, all ? 100 : 10).map(v => {

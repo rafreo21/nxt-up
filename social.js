@@ -76,7 +76,7 @@
   }
   // Someone's picture, or their first letter
   function face(who) {
-    const d = make("div", "pic", who.photo ? "" : [...(who.name || "?")][0].toUpperCase());
+    const d = make("div", "mug", who.photo ? "" : [...(who.name || "?")][0].toUpperCase());
     if (who.photo) d.append(Object.assign(make("img"), { src: who.photo, alt: "" })); else d.setAttribute("aria-hidden", "true");
     return d;
   }
