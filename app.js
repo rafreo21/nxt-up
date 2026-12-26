@@ -496,7 +496,7 @@ async function shareIt(button, text, url, file) {
 
 // ---- "I voted": a picture and a link to send to friends, once the vote is really counted
 let voted = null;
-const canvas = Object.assign(document.createElement("canvas"), { width: 1080, height: 1350 });
+const canvas = Object.assign(document.createElement("canvas"), { width: 1080, height: 1920 });
 function hideCard() { $("card").hidden = true; $("after").append($("card")); }
 async function showCard(v, row) {
   if (page === "home") return;
@@ -508,11 +508,51 @@ async function showCard(v, row) {
   $("card").querySelector(".places")?.remove();
   hideCard(); askToJoin(v);
   (row?.isConnected ? row : $("after")).append($("card"));
-  await paint(v, inTen ? place : 0);
+  await paintVote(v, inTen ? place : 0);
   $("art").src = canvas.toDataURL();
   $("card").hidden = false;
 }
-async function paint(v, place, called, on = canvas) {
+// Each song keeps one pair of colours, worked out from its id: the card, then the number. The site itself stays yellow and black.
+const PAIRS = [["#f7b500", "#ff5f3d"], ["#ff8fc7", "#f7b500"], ["#2fc774", "#fff3d6"], ["#ff5f3d", "#ffc9e2"], ["#79aaff", "#f7b500"]];
+const pairOf = v => PAIRS[[...v.id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % PAIRS.length];
+// 1080 by 1920 for a Story. Every word sits in the middle 1080 by 1350, so a chat that crops the picture still shows them all.
+async function paintVote(v, place) {
+  try { await Promise.all([700, 900].map(w => document.fonts.load(`${w} 50px Archivo`))); } catch {}
+  const c = canvas.getContext("2d"), W = 1080, H = 1920, M = 84, WIDE = W - 2 * M, [card, big] = pairOf(v);
+  const font = (weight, size, tight) => {
+    c.font = `${weight} ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`;
+    if ("letterSpacing" in c) c.letterSpacing = tight * size + "px";
+  };
+  const wide = s => c.measureText(s).width;
+  const wrap = s => s.split(" ").reduce((lines, word) => {
+    const longer = `${lines.at(-1)} ${word}`.trim();
+    if (lines.at(-1) && wide(longer) > WIDE) lines.push(word); else lines[lines.length - 1] = longer;
+    return lines;
+  }, [""]);
+  if ("fontStretch" in c) c.fontStretch = "expanded";
+  c.textBaseline = "alphabetic"; c.textAlign = "left";
+  c.fillStyle = card; c.fillRect(0, 0, W, H);
+
+  // The number, centred and big enough to run off both sides. Outside the Top 10 it is the fan's own +1.
+  const number = place ? String(place) : "+1", long = number.length > 1;
+  font(900, long ? 1180 : 1560, -.06);
+  const ink = c.measureText(number), left = -ink.actualBoundingBoxLeft, across = ink.actualBoundingBoxRight - left;
+  c.fillStyle = big;
+  c.fillText(number, (W - across) / 2 - left, long ? 425 + ink.actualBoundingBoxAscent : 1535 - ink.actualBoundingBoxDescent);
+
+  c.fillStyle = "#15120c";
+  font(900, 66, -.04); c.fillText(place ? "I voted it to No." : "I voted", M, 360);
+  let size = 212, title;
+  do { size -= 2; font(900, size, -.05); title = wrap(v.title); }
+  while (size > 60 && (title.length > 3 || title.some(l => wide(l) > WIDE) || (title.length - 1) * size * .9 + size * .74 > 330));
+  title.forEach((l, i) => c.fillText(l, M - size * .05, 1406 - (title.length - 1 - i) * size * .9));
+  let small = 49;
+  do font(700, --small, -.01); while (small > 28 && wide(v.artist) > WIDE);
+  c.fillText(v.artist, M, 1482, WIDE);
+  font(900, 52, -.04); c.textAlign = "right"; c.fillText("Nxt Up", W - M, 1603);
+}
+// The "I called it" card
+async function paintBadge(v, on) {
   try { await Promise.all([document.fonts.load("900 200px Archivo"), document.fonts.load("600 50px Archivo")]); } catch {}
   const c = on.getContext("2d"), W = 1080, H = 1350, M = 80, Y = "#f7b500", K = "#15120c";
   const font = (weight, size) => { c.font = `${weight} ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`; };
@@ -532,9 +572,8 @@ async function paint(v, place, called, on = canvas) {
   if ("fontStretch" in c) c.fontStretch = "expanded";
   c.textBaseline = "alphabetic";
   c.fillStyle = Y; c.fillRect(0, 0, W, H);
-  const strip = called ? 170 : 250;
-  c.fillStyle = K; c.fillRect(0, H - strip, W, strip);
-  text(called ? "I called it" : "I voted for", M, 165, 800, 64, K, -.02);
+  c.fillStyle = K; c.fillRect(0, H - 170, W, 170);
+  text("I called it", M, 165, 800, 64, K, -.02);
   let size = 230, lines;
   do { size -= 8; lines = wrap(v.title, 900, size, -.04); } while (size > 70 && (lines.length > 3 || !fits(lines) || lines.length * size > 560));
   let y = 215 + size * .78;
@@ -543,16 +582,9 @@ async function paint(v, place, called, on = canvas) {
   do { small -= 3; by = wrap(v.artist, 700, small, -.01); } while (small > 34 && by.length > 2);
   y += small * 1.2 - size * .7;
   for (const l of by) { text(l, M, y, 700, small, K, -.01); y += small * 1.2; }
-  if (called) {
-    const badge = Object.assign(new Image(), { src: "badge-black.webp" });
-    try { await badge.decode(); c.drawImage(badge, W - M - 310, 800, 350, 350); } catch {}
-    text("My vote came before", M, H - 308, 700, 42, K); text("it reached the Top 10", M, H - 255, 700, 42, K);
-  } else if (place) {
-    text(`No. ${place}`, M, H - 330, 900, 150, K, -.05);
-    const x = M + c.measureText(`No. ${place}`).width + 34;
-    text("on the fans'", x, H - 388, 700, 42, K); text("Top 10 this week", x, H - 335, 700, 42, K);
-  }
-  if (!called) text("Who gets your vote?", M, H - 145, 800, 58, Y, -.02);
+  const badge = Object.assign(new Image(), { src: "badge-black.webp" });
+  try { await badge.decode(); c.drawImage(badge, W - M - 310, 800, 350, 350); } catch {}
+  text("My vote came before", M, H - 308, 700, 42, K); text("it reached the Top 10", M, H - 255, 700, 42, K);
   text(location.host, M, H - 75, 600, 38, "#fffaf0");
   text("Nxt Up", W - M - (font(900, 60), c.measureText("Nxt Up").width), H - 75, 900, 60, Y, -.03);
 }

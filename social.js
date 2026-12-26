@@ -205,7 +205,7 @@
   // ---- The badge: your vote came while the song was outside the Top 10, and other fans then took it in.
   async function badgeCard(v) {
     const on = Object.assign(document.createElement("canvas"), { width: 1080, height: 1350 });
-    await paint(v, 0, true, on);
+    await paintBadge(v, on);
     return new Promise(done => on.toBlob(b => done(new File([b], "i-called-it.png", { type: "image/png" })), "image/png"));
   }
   function drawBadge() {

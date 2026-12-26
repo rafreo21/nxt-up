@@ -75,7 +75,7 @@ body:not(.on) :is(.acts,.said){visibility:hidden}
 .acts,.votes{display:flex;gap:8px}
 .acts{justify-content:space-between}
 .card{position:relative;display:flex;align-items:center;gap:18px;margin-top:14px;padding:14px;background:var(--w);color:var(--k);border-radius:8px}
-.card img{flex:none;width:104px;height:130px;border-radius:4px}
+.card img{flex:none;width:104px;height:130px;border-radius:4px;object-fit:cover}
 .card>div{flex:1}
 .card p{padding-right:36px;margin-bottom:12px;font-size:16px;line-height:1.35}
 .card p b{display:block;font-size:20px;font-weight:850;line-height:1.2}
