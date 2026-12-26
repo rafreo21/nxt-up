@@ -40,13 +40,17 @@ let show = null, resume = current, page = "home";
 // When a song leaves, the one heard longest ago joins at the bottom, so nothing repeats early.
 const LENGTH = 15;
 const startAt = ALL.indexOf(current), order = [...ALL.slice(startAt), ...ALL.slice(0, startAt)];
-const heard = new Map(); // when each video last played, as a running count
+const heard = new Map(); // when each video last played or was skipped, as a running count
 let queue = [], plays = 0;
 function upNext() {
   const free = v => playable(v) && v !== current && v !== resume;
   queue = queue.filter(free);
   const rest = order.filter(v => free(v) && !queue.includes(v)).sort((a, b) => (heard.get(a) || 0) - (heard.get(b) || 0));
   return queue = [...queue, ...rest].slice(0, LENGTH);
+}
+// Picking a song further down skips the ones above it. They go to the back, as if they had just played.
+function skipTo(v) {
+  for (const passed of queue.splice(0, Math.max(0, queue.indexOf(v)))) heard.set(passed, ++plays);
 }
 function following() {
   const later = show ? show.items.slice(show.items.indexOf(current) + 1).find(playable) : null;
@@ -142,10 +146,10 @@ function drawQueue() {
   $("queue").replaceChildren(...songs.map(v => {
     if (rows.has(v.id)) return rows.get(v.id);
     const li = document.createElement("li");
-    li.append(songButton(v)); return li;
+    li.append(songButton(v, { queued: true })); return li;
   }));
 }
-function songButton(v, { why, from, rank } = {}) {
+function songButton(v, { why, from, rank, queued } = {}) {
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const b = el("button", "row", ""), words = el("span", "words", "");
   b.type = "button"; b.title = `Play ${v.title}`; b.dataset.id = v.id;
@@ -153,7 +157,7 @@ function songButton(v, { why, from, rank } = {}) {
   words.append(el("b", "", v.title), el("span", "by", v.artist));
   if (why) words.append(el("span", "why", why));
   b.append(words, el("span", "onnow", "On now"), Object.assign(el("i", "play", ""), { innerHTML: "<i></i><i></i><i></i>" })); b.disabled = !ready;
-  b.addEventListener("click", () => { play(v, "tap", from); $("queue").scrollTop = 0; scrollTo({ top: 0, behavior: "smooth" }); });
+  b.addEventListener("click", () => { if (queued) skipTo(v); play(v, "tap", from); $("queue").scrollTop = 0; scrollTo({ top: 0, behavior: "smooth" }); });
   return b;
 }
 function heart(v) {
