@@ -32,7 +32,7 @@ There is no build step. `npm install` fetches the one package the server code us
 - `api/_devices.js`: the devices a fan is signed in on, and disconnecting one.
 - `api/place.js`: carrying on where a fan stopped, on all their devices, without repeating songs.
 - `api/fans.js`: first names and emails, asked for before a fan's first vote and remembered by that browser. Skipping still votes. `privacy.html` explains what is kept.
-- `social.js` and `api/social.js`: friend battles, crews and the "I called it" badge. `tools/badge.py` draws the badge. `credited.js` splits a song into its artists. `sheet.js` moves the panel on the Top 10 and profile pages, clear of the video.
+- `social.js` and `api/social.js`: friend battles, crews and the "I called it" badge. `tools/badge.py` draws the badge. `send.js` does sharing and draws the "You called it" card. `credited.js` splits a song into its artists. `sheet.js` moves the panel on the Top 10 and profile pages, clear of the video.
 - `profile.html`: a fan's own page, with their name, picture and liked songs. Friends in a battle see the same. A one-time code moves it to another device.
 - `api/link.js`: shared links. It gives chat apps the right words, then sends people on to the song, battle or crew.
 - `api/visit.js`: adds up visits, so we can see if fans come back the next week. It keeps totals only. `numbers.html` and `api/numbers.js` show them to whoever has the private link.

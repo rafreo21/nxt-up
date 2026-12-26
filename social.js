@@ -276,24 +276,10 @@
   }
   const drawCrew = panel("crew", crewView);
 
-  // ---- The badge: your vote came while the song was outside the Top 10, and other fans then took it in.
-  async function badgeCard(v) {
-    const on = Object.assign(document.createElement("canvas"), { width: 1080, height: 1350 });
-    await paintBadge(v, on);
-    return new Promise(done => on.toBlob(b => done(new File([b], "i-called-it.png", { type: "image/png" })), "image/png"));
-  }
+  // ---- The badge. send.js draws it, so it looks the same on the profile page.
   function drawBadge() {
-    const mine = data.called.map(c => ({ ...c, v: byId(c.song) })).filter(c => c.v), c = mine[0];
-    $("called").hidden = !c;
-    if (!c) return;
-    const row = make("div", "called"), words = make("div");
-    const save = button("", async () => saveFile(await badgeCard(c.v)), { ic: "save" });
-    save.className = "quiet"; save.title = "Save picture"; save.setAttribute("aria-label", "Save picture");
-    words.append(p(`You voted for ${c.v.title} before it hit the Top 10.`));
-    if (mine.length > 1) words.append(p(`${mine.length} called so far`));
-    words.append(acts(button("Share", async e => { const b = e.currentTarget; shareIt(b, `I voted for ${c.v.title} before it hit the Top 10.`, songUrl(c.v, true), await badgeCard(c.v)); }, { main: true, ic: "share" }), save));
-    row.append(Object.assign(make("img"), { src: "badge-yellow.webp", width: 132, height: 132, alt: "" }), words);
-    $("called").replaceChildren(make("h2", "", "You called it"), row);
+    const all = data.called.map(c => byId(c.song)).filter(Boolean);
+    drawCalled($("called"), all, e => fill(e, "You called it", { extra: true, seen: "", inside: () => [calledList(all)] }));
   }
 
   function drawAll() { if (!data) return; $("social").hidden = false; drawBattle(); drawCrew(); drawBadge(); }
