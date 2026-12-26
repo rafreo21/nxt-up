@@ -561,6 +561,7 @@ async function callVotes(body) {
   if (was) store.drop("was");
   const data = await res.json();
   if (data.out) { signOut(); return false; }
+  if (data.known && !store.get("fan", false) && !store.get("name", "") && !store.get("linked", false)) { store.set("linked", true); sync(); }
   version ||= data.version; if (data.version !== version) outdated = true;
   if (mark !== changes || (voting && !body)) return false; // a vote made since then has a newer answer on its way
   const mine = data.mine.filter(id => votes[id] !== "drop");
