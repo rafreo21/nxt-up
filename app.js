@@ -664,6 +664,8 @@ $("drop").addEventListener("click", () => vote("drop"));
 function start() {
   // Like an old TV: a bright line across the black, then the picture opens out from it.
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Adds one to the day's total. It sends nothing about the fan, and does nothing if they said no.
+  if (!quiet && !params.has("check") && !navigator.webdriver) fetch("api/visit", { method: "POST" }).catch(() => {});
   if (still || document.body.classList.contains("open")) openChannel();
   else { document.body.classList.add("warming"); setTimeout(openChannel, 260); }
   if (params.has("battle") || params.has("crew")) return openShow("countdown");

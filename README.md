@@ -23,6 +23,7 @@ There is no build step. `npm install` fetches the one package the server code us
 - `social.js` and `api/social.js`: friend battles, crews and the "I called it" badge. `places.js` lists the unis and cities. `tools/badge.py` draws the badge.
 - `profile.html`: a fan's own page, with their name, picture and liked songs. Friends in a battle see the same. A one-time code moves it to another device.
 - `api/link.js`: shared links. It gives chat apps the right words, then sends people on to the song, battle or crew.
+- `api/visit.js`: adds up visits, so we can see if fans come back the next week. It keeps totals only. `numbers.html` and `api/numbers.js` show them to whoever has the private link.
 - `api/_chart.js`: puts the songs in order. The chart, battles and badges all use it.
 - `api/_emails.js`: the three emails, not sent by anything yet. `node tools/emails.js` makes `emails.html` to look at them.
 - `api/daily.js`: saves a backup every morning. `tools/restore.js` puts one back.

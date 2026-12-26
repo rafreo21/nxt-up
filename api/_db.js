@@ -104,6 +104,17 @@ const STEPS = [
     await run("create table nxtup.members (voter text primary key, crew text not null, joined_at timestamptz not null default now())");
     await run("create index on nxtup.members (crew)");
     for (const t of ["reached", "charts", "profiles", "photos", "battles", "crews", "members"]) await run(`alter table nxtup.${t} enable row level security`);
+  },
+  async run => {
+    // Totals for each day, and nothing about any one fan. See api/visit.js.
+    await run(`create table nxtup.visits (
+      day date primary key,
+      visits int not null default 0,
+      fans int not null default 0,
+      new int not null default 0,
+      back int not null default 0
+    )`);
+    await run("alter table nxtup.visits enable row level security");
   }
 ];
 

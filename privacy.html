@@ -17,6 +17,7 @@
   <p>Nxt Up is run by ehllo Ltd, which is responsible for your details. Contact: <a href="mailto:support@ehllo.io">support@ehllo.io</a>.</p>
 
   <h2>What we keep</h2>
+  <p><b>Switch on:</b> the day of your last visit, in a cookie in your browser. It adds one to our totals, so we know if fans come back. We keep only the totals. <a href="#count">Say no</a></p>
   <p><b>Watch or vote:</b> a random code in your browser, and a scrambled copy of it beside your votes and Spotlight pick. It does not tell us who you are.</p>
   <p><b>Ask for emails:</b> your first name, your email address, the day you said yes and your votes. We only email you because you ticked the box.</p>
   <p><b>Battle a friend:</b> your first name, your three songs and who you played. We keep these so the battle you chose can work.</p>
@@ -34,7 +35,11 @@
   <p>In a database in London, run by Supabase. Vercel runs the website and Upstash holds a backup. Some of them may handle details outside the UK. We will name the company that sends the emails here before we send any.</p>
 
   <h2>How long</h2>
-  <p>Battles: two months, or two weeks if nobody takes them. Backups: 30 days, never with pictures. The rest stays until you remove it or ask us to.</p>
+  <p>Battles: two months, or two weeks if nobody takes them. Backups: 30 days, never with pictures. The cookie with your last visit: 60 days. Our totals have nobody in them, so we keep them. The rest stays until you remove it or ask us to.</p>
+
+  <h2 id="count">Counting visits</h2>
+  <p id="counted" role="status">We count visits to make Nxt Up better. You can say no, and everything still works.</p>
+  <p><button id="counting" type="button" value="no">Don't count me</button></p>
 
   <h2>Other companies</h2>
   <p>Videos play in YouTube's player, so Google can see that you watched and may use cookies. See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Artist pictures come from Spotify and the lettering from Google Fonts, so they see your internet address.</p>
@@ -52,6 +57,17 @@
   <p>You must be 13 or over to ask for emails, battle a friend or add a picture.</p>
 </main>
 <script>
+// Saying no is kept in a cookie for a year, because it has to be remembered somewhere.
+const counting = document.getElementById("counting"), counted = document.getElementById("counted");
+const showCount = on => {
+  counting.textContent = on ? "Don't count me" : "Count me again";
+  counting.value = on ? "no" : "yes";
+  counted.textContent = on ? "We count visits to make Nxt Up better. You can say no, and everything still works." : "This browser is not counted. We remember that for a year.";
+};
+const askCount = options => fetch("api/visit", options).then(r => r.ok ? r.json() : Promise.reject()).then(r => showCount(r.counting));
+askCount().catch(() => {});
+counting.addEventListener("click", () => askCount({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: counting.value === "yes" }) })
+  .catch(() => { counted.textContent = "That did not work. Try again, or write to us."; }));
 // Works from the browser that signed up, or from the link at the bottom of an email.
 const store = k => { try { return JSON.parse(localStorage.getItem("nxtup." + k)); } catch { return null; } };
 const stop = new URLSearchParams(location.search).get("stop");
