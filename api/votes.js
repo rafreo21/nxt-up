@@ -39,6 +39,9 @@ async function join(was, fan) {
     await client.query(`insert into nxtup.spotlight_votes (week, voter, artist, created_at) select week, $2, artist, created_at
       from nxtup.spotlight_votes where voter = $1 on conflict do nothing`, [was, fan]);
     await client.query("delete from nxtup.spotlight_votes where voter = $1", [was]);
+    await client.query("insert into nxtup.places select $2, show, song, sec, at from nxtup.places where voter = $1 on conflict do nothing", [was, fan]);
+    await client.query("insert into nxtup.seen select $2, song, at from nxtup.seen where voter = $1 on conflict do nothing", [was, fan]);
+    for (const t of ["places", "seen"]) await client.query(`delete from nxtup.${t} where voter = $1`, [was]);
     await client.query("update nxtup.devices set voter = $2 where voter = $1", [was, fan]);
     await client.query("commit");
   } catch (e) { await client.query("rollback").catch(() => {}); throw e; } finally { client.release(); }

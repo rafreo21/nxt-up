@@ -30,6 +30,7 @@ There is no build step. `npm install` fetches the one package the server code us
 - `app.webmanifest`: makes it open full screen, with its own icon, when added to a home screen.
 - `api/visit.js`, `api/numbers.js`: daily totals of visits and songs watched for 30 seconds or more, never about one person.
 - `api/_devices.js`: the devices a fan is signed in on, and disconnecting one.
+- `api/place.js`: carrying on where a fan stopped, on all their devices, without repeating songs.
 - `api/fans.js`: first names and emails, asked for before a fan's first vote and remembered by that browser. Skipping still votes. `privacy.html` explains what is kept.
 - `social.js` and `api/social.js`: friend battles, crews and the "I called it" badge. `places.js` lists the unis and cities. `tools/badge.py` draws the badge.
 - `profile.html`: a fan's own page, with their name, picture and liked songs. Friends in a battle see the same. A one-time code moves it to another device.

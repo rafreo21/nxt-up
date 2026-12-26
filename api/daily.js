@@ -18,6 +18,9 @@ module.exports = async (req, res) => {
     await db().query(`delete from nxtup.crews c where kind = 'chat' and created_at < now() - interval '1 day'
       and not exists (select from nxtup.members where crew = c.id)`);
     await tidy();
+    // What someone played goes once they have been away for a year.
+    await db().query("delete from nxtup.seen where voter in (select voter from nxtup.seen group by voter having max(at) < now() - interval '1 year')");
+    await db().query("delete from nxtup.places where at < now() - interval '1 year'");
     const region = (process.env.POSTGRES_URL.match(/\b[a-z]{2}-[a-z]+-\d\b/) || ["unknown"])[0];
     // Anyone can open this address, so it saves at most once every five minutes and never shows what is inside.
     const [fresh] = await redis([["SET", "nxtup:backup:pause", "1", "NX", "EX", "300"]]);

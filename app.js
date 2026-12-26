@@ -8,7 +8,7 @@ const quiet = params.has("quiet"); // starts muted, for desk testing
 // ---- Saved in this browser only
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("nxtup." + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("nxtup." + k, JSON.stringify(v)); window.carry?.(); } catch {} },
+  set(k, v) { if (window.gone) return; try { localStorage.setItem("nxtup." + k, JSON.stringify(v)); window.carry?.(); } catch {} },
   drop(k) { try { localStorage.removeItem("nxtup." + k); } catch {} }
 };
 const votes = store.get("votes", {});
@@ -16,8 +16,11 @@ const votes = store.get("votes", {});
 // ---- Playing order: leaves out dropped videos and ones that can't play here
 const broken = new Set();
 const shared = byId(params.get("v"));
-let current = shared || ALL.find(v => votes[v.id] !== "drop") || ALL[0];
 const playable = v => !broken.has(v.id) && votes[v.id] !== "drop";
+// Where this fan stopped in each show, and what they have played, oldest first. See "Carrying on" below.
+const places = store.get("places", {}), seen = store.get("seen", []).filter(byId);
+const wasOn = byId(places.channel?.id);
+let current = shared || (wasOn && playable(wasOn) ? wasOn : ALL.find(v => playable(v) && !seen.includes(v.id)) || byId(seen.find(id => playable(byId(id)))) || ALL[0]);
 // A show is a short running order, such as the countdown. When it ends, the channel
 // carries on from the video it was on before the show started.
 let SPOT = window.ARTISTS[0], choices = [], picks = {}; // the server says whose week it is
@@ -38,20 +41,24 @@ const SHOWS = { channel: null, three, countdown, spotlight };
 const keyOf = s => Object.keys(SHOWS).find(k => SHOWS[k] === s);
 let show = null, resume = current, page = "home";
 // Up next is the real queue: whatever is at the top plays next, always.
-// When a song leaves, the one heard longest ago joins at the bottom, so nothing repeats early.
+// Songs this fan has not played yet come first, on any of their devices. Once all of them have been
+// played, the one played longest ago comes round.
 const LENGTH = 15;
-const startAt = ALL.indexOf(current), order = [...ALL.slice(startAt), ...ALL.slice(0, startAt)];
-const heard = new Map(); // when each video last played or was skipped, as a running count
+const around = v => { const at = ALL.indexOf(v); return [...ALL.slice(at), ...ALL.slice(0, at)]; };
+let order = around(current);
 let queue = [], plays = 0;
+const heard = new Map(seen.map(id => [byId(id), ++plays])); // when each video last played, as a running count
+const passed = new Map(); // skipped over without playing: these wait behind the others that are still new
 function upNext() {
   const free = v => playable(v) && v !== current && v !== resume;
   queue = queue.filter(free);
-  const rest = order.filter(v => free(v) && !queue.includes(v)).sort((a, b) => (heard.get(a) || 0) - (heard.get(b) || 0));
-  return queue = [...queue, ...rest].slice(0, LENGTH);
+  const rest = order.filter(v => free(v) && !queue.includes(v)).sort((a, b) => (heard.get(a) || 0) - (heard.get(b) || 0) || (passed.get(a) || 0) - (passed.get(b) || 0));
+  queue = [...queue, ...rest].slice(0, LENGTH);
+  return queue = [...queue.filter(v => !heard.has(v)), ...queue.filter(v => heard.has(v))]; // new ones stay in front
 }
-// Picking a song further down skips the ones above it. They go to the back, as if they had just played.
+// Picking a song further down skips the ones above it. They go behind the other new ones.
 function skipTo(v) {
-  for (const passed of queue.splice(0, Math.max(0, queue.indexOf(v)))) heard.set(passed, ++plays);
+  for (const over of queue.splice(0, Math.max(0, queue.indexOf(v)))) (heard.has(over) ? heard : passed).set(over, ++plays);
 }
 function following() {
   const later = show ? show.items.slice(show.items.indexOf(current) + 1).find(playable) : null;
@@ -93,8 +100,10 @@ function openShow(key, how = "push", start) {
   const s = SHOWS[key];
   setPage(key, how);
   if (s === spotlight) { if (show !== spotlight) fillSpotlight(); loadPhotos(); }
-  if (s === show && started) { player.playVideo(); return draw(); }
+  if (s === show && started && !start && !places[key]?.away) { player.playVideo(); return draw(); }
   if (s === countdown) { rankSongs(); window.social?.refresh(); }
+  const stopped = !start && placeIn(key);
+  if (stopped) return play(byId(stopped.id), "tap", s, stopped.t);
   const first = start && playable(start) ? start : s ? s.items.find(playable) : resume && playable(resume) ? resume : upNext()[0];
   if (!first) return notice("You dropped every video in this show. Open Nonstop to bring some back.");
   play(first, "tap", s);
@@ -334,19 +343,21 @@ function drawPicks() {
   }));
 }
 
-function play(v, how, from = show) {
+// `at` is the second to carry on from.
+function play(v, how, from = show, at = 0) {
   if (!show) resume = current;
   const ended = how === "auto" && show && !from?.items.includes(v) ? show : null;
   show = from?.items.includes(v) ? from : null;
-  if (show && v === resume) resume = null; // seen in a show, so Nonstop moves on to a new one
+  if (show && v === resume) { resume = null; stoppedAt("channel", null); } // seen in a show, so Nonstop moves on to a new one
+  if (ended) stoppedAt(keyOf(ended), null);
   if ($("after").contains($("card"))) hideCard(); // it was about the song before
-  current = v; started = true; showing = false; heard.set(v, ++plays); advancing = how === "auto";
+  current = v; started = true; showing = false; startedAt = at; heard.set(v, ++plays); advancing = how === "auto";
   setPage(keyOf(show), "replace");
   if (ended) $("said").textContent = "Now playing Nonstop.";
   notice("");
   clearTimeout(waiting); clearTimeout(skipping);
   watching(false); playedFor = 0;
-  player.loadVideoById(v.id);
+  if (at > 5) player.loadVideoById(v.id, at - 2); else player.loadVideoById(v.id);
   // If nothing has started after a while, the browser is waiting for a tap.
   waiting = setTimeout(() => {
     const s = player.getPlayerState();
@@ -406,13 +417,15 @@ window.onYouTubeIframeAPIReady = () => {
         if (data === YT.PlayerState.PLAYING) {
           if (page === "home") return player.pauseVideo();
           clearTimeout(waiting); notice(""); errorsInRow = 0;
-          const first = !started;
+          const first = !started, fresh = !showing;
           started = showing = true;
+          if (fresh) begun();
           if (first) heard.set(current, ++plays);
           if (first || lastLogged !== current.id) record(first ? "started by tap" : advancing ? "auto" : "tap", true);
           advancing = false;
           keepAwake(); draw(); moveBars();
         }
+        if (data === YT.PlayerState.PAUSED) { savePlace(); sync(); }
         if (data === YT.PlayerState.PAUSED && left && Date.now() - left < 2000) cutOff = true;
         if (data === YT.PlayerState.ENDED) ended();
       },
@@ -432,11 +445,92 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
+// ---- Carrying on. Coming back plays from the song and the moment where this fan stopped, in every show.
+// It is kept in this browser. Once they have signed up, it is kept with their profile too, so it works on
+// all their devices. `unsent` is what the server has not been told yet.
+const unsent = store.get("unsent", { seen: [], shows: [] });
+let returning = false, sending = null, startedAt = 0; // `startedAt`: the player can still report the song before
+function stoppedAt(key, v, t = 0) {
+  places[key] = { ...(v && { id: v.id, t }), at: Date.now() };
+  if (!unsent.shows.includes(key)) unsent.shows.push(key);
+  store.set("places", places); store.set("unsent", unsent);
+}
+function savePlace() {
+  if (!showing || returning || !player.getDuration()) return;
+  const t = Math.floor(player.getCurrentTime()), key = keyOf(show);
+  if (places[key]?.id === current.id && places[key].t === t) return; // paused since, so another device may know better
+  if (player.getDuration() - t >= 10) return stoppedAt(key, current, t);
+  const v = following(); // as good as finished, so next time starts with the one after
+  stoppedAt(key, !show || show.items.includes(v) ? v : null);
+}
+function begun() {
+  const id = current.id;
+  for (const list of [seen, unsent.seen]) { if (list.includes(id)) list.splice(list.indexOf(id), 1); list.push(id); }
+  store.set("seen", seen); stoppedAt(keyOf(show), current, startedAt); sync();
+}
+// Shows change, so a place in one lasts a week. Nonstop has no end to miss.
+function placeIn(key) {
+  const p = places[key], v = byId(p?.id), s = SHOWS[key];
+  return v && playable(v) && (!s || s.items.includes(v) && Date.now() - p.at < 7 * 864e5) ? p : null;
+}
+function sync() {
+  const me = quiet ? {} : thisDevice();
+  if (!me.device) return Promise.resolve();
+  if (sending) return sending;
+  const now = Date.now(), told = { seen: unsent.seen, shows: unsent.shows };
+  unsent.seen = []; unsent.shows = [];
+  const body = { voter, ...me, seen: told.seen, places: Object.fromEntries(told.shows.map(k => [k, { id: places[k]?.id, t: places[k]?.t, ago: (now - (places[k]?.at || now)) / 1000 }])) };
+  return sending = fetch("api/place", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(r => r.ok ? r.json() : Promise.reject()).then(data => {
+      if (data.out) return signOut();
+      store.set("unsent", unsent);
+      for (const p of data.places) {
+        const at = Date.now() - p.ago * 1000, mine = places[p.show];
+        if (unsent.shows.includes(p.show) || at < (mine?.at || 0) + 3000) continue;
+        places[p.show] = { ...(p.id && { id: p.id, t: p.t }), at, away: true }; // from another device
+      }
+      store.set("places", places);
+      const all = [...data.seen.filter(id => byId(id) && !unsent.seen.includes(id)), ...unsent.seen];
+      const news = all.some(id => !seen.includes(id));
+      seen.splice(0, seen.length, ...all); store.set("seen", seen);
+      heard.clear(); seen.forEach(id => heard.set(byId(id), ++plays));
+      if (news) queue = queue.filter(v => !heard.has(v));
+      if (!started) settle(); else if (news) draw();
+    }).catch(() => { // keep it for next time
+      unsent.seen = [...told.seen.filter(id => !unsent.seen.includes(id)), ...unsent.seen];
+      unsent.shows = [...new Set([...told.shows, ...unsent.shows])];
+      store.set("unsent", unsent);
+    }).finally(() => { sending = null; });
+}
+// Nothing has played here yet, so begin with what the other device was on, or a song that is new to them.
+function settle() {
+  if (shared) return draw();
+  const p = placeIn("channel");
+  current = p ? byId(p.id) : heard.has(current) ? ALL.find(v => playable(v) && !heard.has(v)) || upNext()[0] || current : current;
+  resume = current; order = around(current); queue = [];
+  if (ready) player.cueVideoById(current.id);
+  draw();
+}
+// Back in the app with a show open, after watching more on another device.
+function arrive(going) {
+  const p = page !== "home" && places[page]?.away && placeIn(page);
+  if (!p || (!going && player.getPlayerState() === YT.PlayerState.PLAYING)) return;
+  delete p.away;
+  if (going) return play(byId(p.id), "tap", SHOWS[page], p.t);
+  current = byId(p.id); if (!show) resume = current; showing = false; startedAt = p.t;
+  player.cueVideoById(current.id, p.t); draw();
+}
+setInterval(() => { if (!returning && player?.getPlayerState?.() === YT.PlayerState.PLAYING) savePlace(); }, 5000);
+setInterval(() => { if (player?.getPlayerState?.() === YT.PlayerState.PLAYING) sync(); }, 60000);
+addEventListener("pagehide", () => { if (player?.getPlayerState) savePlace(); sync(); });
+
 // ---- Phones stop the video when you leave for another app. It carries on when you come back,
 // but only if leaving is what stopped it.
 let left = 0, cutOff = false;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { left = player?.getPlayerState?.() === YT.PlayerState.PLAYING ? Date.now() : 0; cutOff = false; return; }
+  if (document.hidden) { savePlace(); sync(); left = player?.getPlayerState?.() === YT.PlayerState.PLAYING ? Date.now() : 0; cutOff = false; return; }
+  const going = left && page !== "home" && cutOff;
+  returning = true; sync().then(() => { returning = false; arrive(going); });
   if (left && page !== "home" && (cutOff || Date.now() - left < 2000)) setTimeout(() => {
     if (!document.hidden && page !== "home" && player.getPlayerState() === YT.PlayerState.PAUSED) player.playVideo();
   }, 300);
@@ -849,7 +943,7 @@ document.querySelector(".logo").addEventListener("click", e => { e.preventDefaul
 addEventListener("popstate", e => e.state?.page && e.state.page !== "home" ? openShow(e.state.page, null) : goHome());
 history.replaceState({ page: "home" }, "", location.pathname + location.search);
 
-drawPicks(); drawShows(); draw(); loadVotes(); callSpotlight().catch(() => {});
+drawPicks(); drawShows(); draw(); loadVotes(); sync(); callSpotlight().catch(() => {});
 const api = document.createElement("script");
 api.src = "https://www.youtube.com/iframe_api";
 api.onerror = () => notice("YouTube did not load. Check your connection, then reload.");

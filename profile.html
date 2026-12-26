@@ -125,7 +125,7 @@ html:has(#panel[open]){overflow:hidden}
 "use strict";
 const $ = id => document.getElementById(id);
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem("nxtup." + k)) ?? d; } catch { return d; } };
-const set = (k, v) => { try { localStorage.setItem("nxtup." + k, JSON.stringify(v)); window.carry?.(); } catch {} };
+const set = (k, v) => { if (window.gone) return; try { localStorage.setItem("nxtup." + k, JSON.stringify(v)); window.carry?.(); } catch {} };
 let voter = get("voter", null);
 if (!voter) {
   const hex = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, "0")).join("");
@@ -273,6 +273,7 @@ $("use").addEventListener("submit", e => {
   run(async () => {
     const got = await call("use", { code: $("typed").value });
     voter = got.voter; set("voter", voter); set("name", got.name || ""); set("fan", got.fan); set("week", got.week);
+    for (const k of ["places", "seen", "unsent"]) try { localStorage.removeItem("nxtup." + k); } catch {} // theirs come from the server
     // Hearts come across too. Songs dropped on this device stay dropped.
     const votes = get("votes", {});
     for (const id in votes) if (votes[id] === "keep") delete votes[id];

@@ -162,7 +162,7 @@ const JOBS = {
     return one.here ? { out: true } : {};
   },
   async forget(_, me) {
-    await db().query("delete from nxtup.devices where voter = $1", [me]);
+    for (const t of ["devices", "places", "seen"]) await db().query(`delete from nxtup.${t} where voter = $1`, [me]);
     await db().query("delete from nxtup.photos where voter = $1 and reported_at is null", [me]);
     await db().query("update nxtup.photos set jpeg = null where voter = $1", [me]);
     await db().query("delete from nxtup.battles where a = $1 or b = $1", [me]);

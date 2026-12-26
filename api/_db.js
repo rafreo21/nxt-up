@@ -135,6 +135,12 @@ const STEPS = [
     )`);
     await run("create index on nxtup.devices (voter)");
     await run("alter table nxtup.devices enable row level security");
+  },
+  async run => {
+    // Where a signed-in fan stopped in each show, and the songs they have played. See api/place.js.
+    await run("create table nxtup.places (voter text not null, show text not null, song text, sec int not null default 0, at timestamptz not null, primary key (voter, show))");
+    await run("create table nxtup.seen (voter text not null, song text not null, at timestamptz not null, primary key (voter, song))");
+    for (const t of ["places", "seen"]) await run(`alter table nxtup.${t} enable row level security`);
   }
 ];
 

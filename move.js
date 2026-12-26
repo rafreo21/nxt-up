@@ -74,7 +74,7 @@
   // Disconnected from another device: forget everything here and start again as someone new.
   window.signOut = () => {
     if (leaving) return;
-    leaving = true; put("", 0);
+    leaving = window.gone = true; put("", 0);
     try { for (const k of Object.keys(localStorage)) if (k.startsWith("nxtup.") && k !== "nxtup.moved") localStorage.removeItem(k); } catch {}
     location.replace(location.pathname);
   };

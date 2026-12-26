@@ -25,11 +25,12 @@
 
   <h2>What we keep</h2>
   <p><b>Switch on:</b> the day of your last visit, in a cookie in your browser. It adds one to our totals, so we know if fans come back. We keep only the totals. <a href="#count">Say no</a></p>
-  <p><b>Watch or vote:</b> a random code in your browser, and a scrambled copy of it beside your votes and Spotlight pick. It does not tell us who you are. We also count how often each song is watched, as a total, not who watched it. <a href="#count">Say no</a></p>
+  <p><b>Watch or vote:</b> a random code in your browser, and a scrambled copy of it beside your votes and Spotlight pick. It does not tell us who you are. We also count how often each song is watched, as a total that does not say who watched. <a href="#count">Say no</a></p>
   <p><b>Add your name and email:</b> your first name, your email address, the day you said yes and your votes. We ask before you vote, and you can skip it. We only email you because you ticked the box.</p>
   <p><b>Battle a friend:</b> your first name, your three songs and who you played. We keep these so the battle you chose can work.</p>
   <p><b>Add a picture:</b> a small square copy of it. We drop anything hidden in the file, such as where it was taken.</p>
   <p><b>Your devices:</b> once you add your name or use a code, the kind of device, the browser and the day you last used it, so you can see them and disconnect any. Only you see them.</p>
+  <p><b>Carry on where you stopped:</b> the songs you played and your place in each show, kept in your browser. Once you add your name or use a code we keep them with your profile too, so it works on all your devices. Only you see them.</p>
   <p><b>Join a crew:</b> which crew you are in, so your votes count for it.</p>
   <p><b>Sign up, battle or join a crew:</b> a scrambled copy of your internet address for one hour, to stop abuse.</p>
 
@@ -43,7 +44,7 @@
   <p>In a database in London, run by Supabase. Vercel runs the website and Upstash holds a backup. Some of them may handle details outside the UK. We will name the company that sends the emails here before we send any.</p>
 
   <h2>How long</h2>
-  <p>Battles: two months, or two weeks if nobody takes them. Backups: 30 days, never with pictures. Devices: 90 days after you last use them. A disconnected one leaves only a scrambled code, for two years, so it stays out. The cookie with your last visit: 60 days. A second cookie, a week, only if you voted or signed up: it lets the home screen app know you. Our totals have nobody in them, so we keep them. The rest stays until you remove it or ask us to.</p>
+  <p>Battles: two months, or two weeks if nobody takes them. Backups: 30 days, never with pictures. What you played: a year after your last visit. Devices: 90 days after you last use them. A disconnected one leaves only a scrambled code, for two years, so it stays out. The cookie with your last visit: 60 days. A second cookie, a week, only if you voted or signed up: it lets the home screen app know you. Our totals have nobody in them, so we keep them. The rest stays until you remove it or ask us to.</p>
 
   <h2 id="count">Counting visits</h2>
   <p id="counted" role="status">We count visits and songs watched to make Nxxtup better. You can say no, and everything still works.</p>
@@ -87,7 +88,7 @@ document.getElementById("remove").addEventListener("click", async e => {
     const send = async (to, body) => { const res = await fetch("api/" + to, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!res.ok) throw 0; };
     if (stop) await send("fans", { stop });
     if (voter) { await send("fans", { remove: true, voter }); await send("social", { do: "forget", voter }); }
-    try { localStorage.removeItem("nxtup.fan"); localStorage.removeItem("nxtup.name"); for (const k of ["arrived", "linked", "device", "told"]) localStorage.removeItem("nxtup." + k); localStorage.setItem("nxtup.notnow", Date.now()); window.carry?.(); } catch {}
+    try { localStorage.removeItem("nxtup.fan"); localStorage.removeItem("nxtup.name"); for (const k of ["places", "seen", "unsent", "arrived", "linked", "device", "told"]) localStorage.removeItem("nxtup." + k); localStorage.setItem("nxtup.notnow", Date.now()); window.carry?.(); } catch {}
     say.textContent = "Done. Your details are removed, and you will get no emails. Backup copies go within 30 days.";
   } catch { say.textContent = "That did not work. Try again, or write to us."; b.disabled = false; }
 });
