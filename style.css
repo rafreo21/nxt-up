@@ -119,7 +119,10 @@ h2{font-size:24px;font-weight:850;font-stretch:108%;letter-spacing:-.01em;line-h
 #picks{margin:8px -16px 0}
 .chartnote{font-size:15px;margin-top:6px}
 .charted{list-style:none;padding:0;margin:8px -16px 0}
-#others{margin-top:24px}
+#others{width:calc(100% + 32px);min-height:52px;margin:6px -16px 0;padding:8px 14px 8px 16px;border:0;border-radius:0;background:none;box-shadow:inset 0 1px var(--k);font-weight:400}
+#others span{flex:1;text-align:left}
+#others .voted{color:var(--red);fill:currentColor}
+#others b{margin-right:6px}
 .track{display:flex;align-items:center}
 :is(#ten,#mine) .row{padding:9px 8px 9px 16px;gap:10px}
 :is(#ten,#mine) .by{font-size:15px}
@@ -263,6 +266,8 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .row:hover:not(:disabled):not([aria-current]) .play{opacity:1;transform:translateX(4px)}
   .lite .row[aria-current]:hover:not(:disabled) .play i{background:rgb(255 250 240/.6)}
   .dark .row:hover:not(:disabled) .by{color:var(--k)}
+  #others:hover:not(:disabled){background:var(--k);color:var(--w)}
+  #others:hover .voted{color:#ff8a73}
   .row:hover::before,li:hover+li .row::before,article:hover+article .row::before{visibility:hidden}
   #open:hover:not(:disabled){background:none;color:inherit}
   #open:hover:not(:disabled) .disc{background:var(--w);transform:scale(1.1)}
@@ -324,18 +329,23 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 .side3 h3,div.called p{margin:0}
 .side3 h3{font-size:18px;font-weight:850}
 .total{white-space:nowrap;font-size:clamp(21px,3vw,36px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1.1;margin:2px 0 10px}
-.side3 ol,.crews{list-style:none;margin:0;padding:0}
+.side3 ol{list-style:none;margin:0;padding:0}
 .side3 li{position:relative;padding-right:28px!important;padding:7px 0;border-top:1px solid var(--k);line-height:1.3}
-.side3 b,.side3 li span,.crews b,.crews div span{display:block}
-.side3 li span,.crews div span{font-size:14px}
+.side3 b,.side3 li span{display:block}
+.side3 li span{font-size:14px}
 .side3 i{position:absolute;right:0;top:50%;transform:translateY(-50%);font-style:normal;font-weight:850;font-size:18px}
-.crews{margin-bottom:14px}
-.crews li{display:flex;align-items:center;gap:10px;padding:9px 0;line-height:1.3}
-.crews li+li{border-top:1px solid var(--k)}
-.crews div{flex:1}
-.crews .us{background:var(--y);margin-inline:-10px;padding-inline:10px;border-radius:6px}
-.crews button{min-height:36px;padding:4px 12px;font-size:14px}
-.crews .n{flex:none;font-size:15px}
+/* Who is in a crew: small pictures on top of each other. */
+.social .crowd{display:flex;gap:12px;max-width:100%;min-height:44px;margin:-4px 0 12px -8px;padding:4px 10px 4px 8px;border-color:transparent;font-size:15px;font-weight:400;text-align:left;white-space:normal;opacity:1}
+.stack{flex:none;display:flex}
+.stack:empty{display:none}
+.stack .mug{width:34px;height:34px;border:2px solid var(--w);font-size:14px;box-sizing:content-box;margin:-2px}
+.stack .mug+.mug{margin-left:-12px}
+.folk{list-style:none;margin:0 8px;padding:0}
+.folk li{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0}
+.folk li+li{border-top:1px solid rgb(21 18 12/.18)}
+.folk b{flex:1;font-size:17px;font-weight:800;overflow-wrap:anywhere}
+.folk .report{min-height:40px;padding:6px 0;border-color:transparent;background:none;font-size:14px;font-weight:400;text-decoration:underline}
+.apart h3{margin:18px 12px 6px;font-size:15px;font-weight:400}
 .kinds{display:flex;gap:8px;margin:12px 0}
 .fields select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
 div.called{display:flex;align-items:center;gap:18px;margin-top:12px}
@@ -434,10 +444,19 @@ html:has(#panel[open]){overflow:hidden}
 .songs3 button[aria-pressed=true],.songs3 button[aria-pressed=true]:hover{background:var(--y)}
 .songs3 [aria-pressed=true] i{background:var(--k);color:var(--y)}
 .songs3 [aria-pressed=true] .ic{opacity:1}
-@media(hover:hover){.songs3 button[aria-pressed=false]:hover:not(:disabled){background:rgb(21 18 12/.08)}.apart .more3:hover:not(:disabled),.apart #shut:hover{background:var(--y)}}
-.more3{margin:10px 8px 0}
+@media(hover:hover){.songs3 button[aria-pressed=false]:hover:not(:disabled){background:rgb(21 18 12/.08)}.apart .more3:hover:not(:disabled){background:none;text-decoration-thickness:2px}.apart #shut:hover{background:var(--y)}}
+.apart .more3{min-height:44px;margin:4px 0 0;padding:4px 12px;border:0;background:none;font-size:15px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.find3{position:sticky;top:0;z-index:1;display:flex;align-items:center;margin:0 -12px;padding:2px 20px 10px;background:var(--w)}
+.find3 .ic{position:absolute;left:32px}
+.find3 input{width:100%;min-height:44px;padding:8px 12px 8px 38px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400;appearance:none}
+.none3{margin:8px 12px}
+.none3:empty{display:none}
 .pfoot{flex:none;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgb(21 18 12/.18)}
 .pfoot .wrong{margin-bottom:10px}
 .pfoot .wrong:empty{display:none}
 .pfoot .small{margin-bottom:10px;font-size:13px;line-height:1.4}
 .pfoot div{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.apart #mine{margin:0 -12px}
+.stack .mug{position:relative}
+.stack .mug:nth-child(1){z-index:5}.stack .mug:nth-child(2){z-index:4}.stack .mug:nth-child(3){z-index:3}.stack .mug:nth-child(4){z-index:2}
+.stack{isolation:isolate}

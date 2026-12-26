@@ -141,6 +141,11 @@ const STEPS = [
     await run("create table nxtup.places (voter text not null, show text not null, song text, sec int not null default 0, at timestamptz not null, primary key (voter, show))");
     await run("create table nxtup.seen (voter text not null, song text not null, at timestamptz not null, primary key (voter, song))");
     for (const t of ["places", "seen"]) await run(`alter table nxtup.${t} enable row level security`);
+  },
+  async run => {
+    // Crews now show who is in them. Anyone who joined before that was told only a number shows, so they
+    // stay unnamed until they say yes. Left empty for them, so older backups still go back in.
+    await run("alter table nxtup.members add column shown boolean");
   }
 ];
 

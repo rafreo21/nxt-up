@@ -52,49 +52,77 @@
 
   // ---- Battles
   let chosen = [], open = null, invite = null;
-  // The songs open in a tall panel. What is picked stays picked when it closes, until the battle is sent.
-  function pickSongs(e, { label, seen, send }) {
-    const known = data.name || store.get("name", "");
-    const list = make("ol", "songs3"), note = p("", ""), wrong = p("", "wrong"), body = $("pbody");
-    const pool = [...new Set([...chosen, ...ranking()].map(byId).filter(Boolean).concat(ALL))];
+  // A tall panel with the fan's picture and name on top, then what to fill in, then one button.
+  // Their name is only asked for when there isn't one that works. `inside` makes the middle and is given
+  // a way to set the note and switch the button on. `send` does the work. Without it there is no button.
+  function fill(e, title, { label, seen, inside, send, under, extra }) {
+    const known = data?.name || store.get("name", ""), body = $("pbody"), wrong = p("", "wrong"), note = p("");
     const input = Object.assign(make("input"), { value: known, maxLength: 20, autocomplete: "given-name", name: "given-name" });
-    const ask = fields(field("First name", input)), more = button("More songs", () => { add(); list.children[shown - 15]?.firstChild.focus({ preventScroll: true }); });
-    const go = button(label, async () => {
+    const ask = fields(field("First name", input));
+    const go = send && button(label, async () => {
       if (busy) return;
       busy = true; wrong.textContent = ""; $("panel").setAttribute("aria-busy", "true");
       try {
-        await send(input.value); store.set("name", input.value.trim()); chosen = [];
-        sheet.close(); drawAll(); $("battle").querySelector(".main")?.focus({ preventScroll: true });
+        await send(input.value); store.set("name", input.value.trim());
+        sheet.close(true); drawAll(); $(under).querySelector(".main")?.focus({ preventScroll: true });
       } catch (e) {
         wrong.textContent = e.message;
-        if (/first name/i.test(e.message)) { ask.hidden = false; input.focus(); } // only asked for when there isn't one that works
+        if (/first name/i.test(e.message)) { ask.hidden = false; input.focus(); }
       }
       busy = false; $("panel").removeAttribute("aria-busy");
     }, { main: true });
-    const mark = () => {
-      note.textContent = `${chosen.length} of 3`; go.disabled = chosen.length !== 3;
-      for (const b of list.querySelectorAll("button")) { const on = chosen.includes(b.dataset.id); b.setAttribute("aria-pressed", on); b.disabled = !on && chosen.length === 3; }
-    };
-    let shown = 0;
-    function add() {
-      list.append(...pool.slice(shown, shown + 15).map(v => {
+    const mark = (text, ready) => { note.textContent = text; if (go) go.disabled = !ready; };
+    const head = Object.assign(make("h2", "", title), { id: "ptitle", tabIndex: -1 }), words = make("div"), foot = make("div");
+    words.append(head); if (known && !extra) words.append(p(known));
+    $("whose").replaceChildren(...(known && !extra ? [face({ name: known, photo: data?.photo })] : []), words);
+    ask.hidden = !!known || !go; note.setAttribute("role", "status"); wrong.setAttribute("role", "alert");
+    body.replaceChildren(ask, ...inside(mark)); if (go) foot.append(note, go);
+    $("pfoot").hidden = !go; $("pfoot").replaceChildren(wrong, p(`${seen} 13+`, "small"), foot);
+    sheet.open(e.currentTarget); body.scrollTop = 0; head.focus({ preventScroll: true });
+  }
+  // Rows with a tick, 15 at a time, and a search that looks through all of them, showing or not.
+  // "More" adds to the same list.
+  const plain = s => s.normalize("NFD").replace(/[^\p{L}\p{N} ]/gu, "").toLowerCase();
+  function rows(all, { find, more, none }, { key, big, small, on, tap }) {
+    const list = make("ol", "songs3"), empty = p(none, "none3"), bar = make("label", "find3");
+    const input = Object.assign(make("input"), { type: "search", placeholder: find, autocomplete: "off", enterKeyHint: "search" });
+    let shown = 0, found = all;
+    const mark = () => { for (const b of list.querySelectorAll("button")) { const [is, off] = on(b.dataset.id); b.setAttribute("aria-pressed", is); b.disabled = !!off; } };
+    const add = () => {
+      list.append(...found.slice(shown, shown + 15).map(x => {
         const li = make("li"), b = make("button"), words = make("span"), dot = make("i");
-        b.type = "button"; b.dataset.id = v.id; dot.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-tick"/></svg>';
-        words.append(make("b", "", v.title), make("span", "", v.artist)); b.append(words, dot); li.append(b);
-        b.addEventListener("click", () => { chosen = chosen.includes(v.id) ? chosen.filter(x => x !== v.id) : [...chosen, v.id]; mark(); });
+        b.type = "button"; b.dataset.id = key(x); dot.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-tick"/></svg>';
+        words.append(make("b", "", big(x)), small ? make("span", "", small(x)) : ""); b.append(words, dot); li.append(b);
+        b.addEventListener("click", () => { tap(b.dataset.id); mark(); });
         return li;
       }));
-      shown += 15; more.hidden = shown >= pool.length; mark();
-    }
-    add();
-    const title = Object.assign(make("h2", "", "Pick 3 songs"), { id: "ptitle", tabIndex: -1 }), words = make("div"), foot = make("div");
-    words.append(title); if (known) words.append(p(known));
-    $("whose").replaceChildren(...(known ? [face({ name: known, photo: data.photo })] : []), words);
-    ask.hidden = !!known; more.className = "more3"; note.setAttribute("role", "status"); wrong.setAttribute("role", "alert");
-    body.replaceChildren(ask, list, more); foot.append(note, go);
-    $("pfoot").replaceChildren(wrong, p(`${seen} 13+`, "small"), foot);
-    sheet.open(e.currentTarget); body.scrollTop = 0; title.focus({ preventScroll: true });
+      shown += 15; next.hidden = shown >= found.length; mark();
+    };
+    const next = button(more, () => { add(); list.children[shown - 15]?.firstChild.focus({ preventScroll: true }); });
+    input.setAttribute("aria-label", find); empty.setAttribute("role", "status");
+    input.addEventListener("input", () => {
+      const words = plain(input.value).split(" ").filter(Boolean);
+      found = all.filter(x => { const text = plain(`${big(x)} ${small ? small(x) : ""}`); return words.every(w => text.includes(w)); });
+      shown = 0; list.replaceChildren(); add(); empty.textContent = found.length ? "" : none;
+    });
+    input.addEventListener("keydown", e => { if (e.key === "Enter") input.blur(); else if (e.key === "Escape" && input.value) e.stopPropagation(); });
+    bar.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-find"/></svg>'; bar.append(input);
+    next.className = "more3"; add(); empty.textContent = "";
+    return [bar, list, empty, next];
   }
+  // What is picked stays picked when the panel closes, until the battle is sent.
+  const pickSongs = (e, { label, seen, send }) => fill(e, "Pick 3 songs", {
+    label, seen, under: "battle", send: async name => { await send(name); chosen = []; },
+    inside: mark => {
+      const count = () => mark(`${chosen.length} of 3`, chosen.length === 3);
+      count();
+      return rows([...new Set([...chosen, ...ranking()].map(byId).filter(Boolean).concat(ALL))], { find: "Search songs or artists", more: "More songs", none: "No songs found." }, {
+        key: v => v.id, big: v => v.title, small: v => v.artist,
+        on: id => [chosen.includes(id), !chosen.includes(id) && chosen.length === 3],
+        tap: id => { chosen = chosen.includes(id) ? chosen.filter(x => x !== id) : [...chosen, id]; count(); }
+      });
+    }
+  });
   // Someone's picture, or their first letter
   function face(who) {
     const d = make("div", "mug", who.photo ? "" : [...(who.name || "?")][0].toUpperCase());
@@ -177,48 +205,74 @@
   const songsLine = songs => p(songs.map(s => byId(s.id)?.title).filter(Boolean).join(", "), "mine");
   const drawBattle = panel("battle", battleView);
 
+  // The list itself belongs to app.js, which keeps it up to date. It only moves into the panel and back.
+  $("others").addEventListener("click", e => fill(e, "Your other votes", { extra: true, seen: "", inside: () => [$("mine")] }));
+  $("panel").addEventListener("close", () => { if ($("panel").contains($("mine"))) $("keptMine").append($("mine")); });
+  new MutationObserver(() => { if (!$("mine").firstChild && $("panel").contains($("mine"))) sheet.close(); }).observe($("mine"), { childList: true });
+
   // ---- Crews
-  const KINDS = { chat: "Group chat", uni: "Uni", city: "City" };
-  const artists = [...new Set(ALL.flatMap(credited))].sort((a, b) => a.localeCompare(b));
-  const form = { chat: "", uni: "", city: "", artist: "" };
-  let starting = false, kind = "chat", look = null;
-  const about = c => `${KINDS[c.kind]}, backing ${c.artist}`;
-  function choose(key, names, first) {
-    const s = make("select"); s.append(Object.assign(make("option", "", first), { value: "" }), ...names.map(n => make("option", "", n)));
-    s.value = form[key]; s.addEventListener("change", () => { form[key] = s.value; }); return s;
+  // Artists with the most songs here come first, then by name.
+  const played = ALL.flatMap(credited).reduce((n, a) => n.set(a, (n.get(a) || 0) + 1), new Map());
+  const artists = [...played.keys()].sort((a, b) => played.get(b) - played.get(a) || a.localeCompare(b));
+  const form = { name: "", artist: "" };
+  let look = null;
+  const SEEN = "Everyone with the crew's link sees your name and picture.";
+  // Up to five small pictures on top of each other, then "Ada, Tolu and 12 others". Tapping them shows who is who.
+  function crowd(c) {
+    const b = make("button", "crowd"), stack = make("span", "stack"), rest = c.fans - Math.min(2, c.people.length);
+    const named = c.people.slice(0, 2).map((x, i) => x.you ? (i ? "you" : "You") : x.name);
+    if (rest) named.push(`${rest.toLocaleString("en-GB")} ${named.length ? (rest === 1 ? "other" : "others") : (rest === 1 ? "fan" : "fans")}`);
+    b.type = "button"; stack.append(...c.people.map(face));
+    b.append(stack, make("span", "", c.fans === 1 && c.people[0]?.you ? "Just you so far" : named.length < 2 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named.at(-1)}`));
+    b.addEventListener("click", e => fill(e, c.name, { extra: true, seen: "", inside: () => [people(c)] }));
+    b.disabled = !c.people.length; return b;
   }
-  function crewView() {
-    const c = data.crew;
-    if (look && look.id !== c?.id) return [`Join ${look.name}?`, p(about(look)),
-      c && p(`You'll leave ${c.name}.`),
-      acts(button("Join", () => drawCrew.after(async () => { await call("join", { id: look.id }); look = null; }), { main: true }), button("Cancel", () => { look = null; drawCrew(); }))];
-    if (starting) {
-      const type = make("div", "kinds"); type.setAttribute("role", "group"); type.setAttribute("aria-label", "Kind of crew");
-      type.append(...Object.entries(KINDS).map(([k, t]) => button(t, () => { kind = k; drawCrew(); }, { on: k === kind })));
-      let name;
-      if (kind === "chat") { name = Object.assign(make("input"), { value: form.chat, maxLength: 30, placeholder: "Sunday Jollof", autocomplete: "off" }); name.addEventListener("input", () => { form.chat = name.value; }); }
-      else name = choose(kind, PLACES[kind], `Choose your ${kind}`);
-      return ["Start a crew", type, fields(field(kind === "chat" ? "Name" : `Your ${kind}`, name), field("Artist you back", choose("artist", artists, "Choose an artist"))),
-        p(kind === "chat" ? "Only people with your link see the name." : "Everyone sees the crew, not who is in it.", "small"),
-        acts(button("Start", () => drawCrew.after(async () => {
-          if (!form[kind].trim() || !form.artist) throw new Error(kind === "chat" ? "Add a name and choose an artist." : `Choose your ${kind} and an artist.`);
-          await call("start", { kind, name: form[kind], artist: form.artist }); starting = false;
-        }), { main: true }), button("Cancel", () => { starting = false; drawCrew(); }))];
-    }
-    const table = data.table.length ? make("ol", "crews") : null;
-    table?.append(...data.table.map((t, i) => {
-      const li = make("li", t.id === c?.id ? "us" : ""), w = make("div");
-      w.append(make("b", "", t.name), make("span", "", about(t)));
-      li.append(make("span", "rank", i + 1), w, make("span", "n", count(t.votes, "vote")));
-      if (t.id !== c?.id) { const b = button("Join", () => { look = t; drawCrew(); }); b.setAttribute("aria-label", `Join ${t.name}, backing ${t.artist}`); li.append(b); }
+  function people(c) {
+    const list = make("ol", "folk"), rest = c.fans - c.people.length;
+    list.append(...c.people.map(x => {
+      const li = make("li"); li.append(face(x), make("b", "", x.you ? "You" : x.name));
+      if (x.photo && !x.you) {
+        const b = button("Report picture", async () => {
+          const words = b.querySelector("span");
+          if (!b.dataset.sure) { b.dataset.sure = 1; words.textContent = "Take it down?"; return; }
+          b.disabled = true;
+          try { await call("report", { crew: c.id, who: x.who }); x.photo = null; b.remove(); li.firstChild.replaceWith(face(x)); drawCrew(); }
+          catch (e) { b.disabled = false; words.textContent = e.message; }
+        });
+        b.className = "report"; li.append(b);
+      }
       return li;
     }));
-    const start = () => { starting = true; drawCrew(); };
-    if (c) return [c.name, p(`${about(c)}. ${count(c.votes, "vote")}, ${count(c.fans, "fan")}.`), table,
+    if (rest) list.append(make("li", "", `And ${rest.toLocaleString("en-GB")} more`));
+    return list;
+  }
+  const start = e => fill(e, "Start a crew", {
+    label: "Start", seen: SEEN, under: "crew",
+    send: async first => { await call("start", { ...form, first }); form.name = form.artist = ""; },
+    inside: mark => {
+      const name = Object.assign(make("input"), { value: form.name, maxLength: 30, placeholder: "Sunday Jollof", autocomplete: "off", enterKeyHint: "done" });
+      const check = () => mark(form.artist ? `Backing ${form.artist}` : "", form.name.trim() && form.artist);
+      name.addEventListener("input", () => { form.name = name.value; check(); }); check();
+      return [fields(field("Crew name", name)), make("h3", "", "Artist you back"), ...rows(form.artist ? [...new Set([form.artist, ...artists])] : artists, { find: "Search artists", more: "More artists", none: "No artists found." }, {
+        key: a => a, big: a => a, on: a => [a === form.artist], tap: a => { form.artist = a; check(); }
+      })];
+    }
+  });
+  function crewView() {
+    const c = data.crew;
+    if (look && look.id !== c?.id) {
+      const enter = first => call("join", { id: look.id, first }).then(() => { look = null; });
+      return [`Join ${look.name}?`, p(`Backing ${look.artist}. Your votes for their songs count for the crew.`), crowd(look),
+        c && p(`You'll leave ${c.name}.`), p(`${SEEN} 13+`, "small"),
+        acts(button("Join", e => data.name ? drawCrew.after(() => enter()) : fill(e, `Join ${look.name}`, { label: "Join", seen: SEEN, under: "crew", send: enter, inside: mark => { mark("", true); return []; } }), { main: true }),
+          button("Not now", () => { look = null; drawCrew(); }))];
+    }
+    if (c) return [c.name, p(`${count(c.votes, "vote")} for ${c.artist} this week`), crowd(c),
+      c.unseen && p("Only you see your name here. Crews now show names and pictures to everyone with the link. 13+", "small"),
       acts(button("Invite", e => shareIt(e.currentTarget, `Join ${c.name} on Nxxtup. We're backing ${c.artist}.`, link("crew", c.id)), { main: true, ic: "share" }),
+        c.unseen && button("Show my name", () => drawCrew.after(() => call("join", { id: c.id, first: data.name || undefined }))),
         button("Leave", () => drawCrew.after(() => call("leave"))))];
-    return ["Crews", p("Back an artist with your group chat, uni or city."),
-      table, acts(button("Start a crew", start, { main: true }))];
+    return ["Crews", p("Back an artist with your friends. Every vote for their songs counts for your crew."), acts(button("Start a crew", start, { main: true }))];
   }
   const drawCrew = panel("crew", crewView);
 
@@ -243,7 +297,7 @@
   }
 
   function drawAll() { if (!data) return; $("social").hidden = false; drawBattle(); drawCrew(); drawBadge(); }
-  // Called when the Top 10 opens and after each vote. It never redraws while someone is filling a form in.
+  // Called when the Top 10 opens and after each vote.
   let looked = false;
   async function refresh() {
     if (busy) return;
@@ -255,7 +309,6 @@
       if (looked || !(invited.battle || invited.crew)) await call("me");
       looked = true;
     } catch { return; } // the rest of the page works without it
-    if (starting) { $("social").hidden = false; if (!$("battle").firstChild) drawAll(); return; }
     drawAll();
   }
   document.body.classList.toggle("invited", !!(invited.battle || invited.crew));

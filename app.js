@@ -85,7 +85,7 @@ function setPage(to, how) {
   if (to === page) return;
   page = document.body.dataset.page = to;
   if (asking) stopAsking();
-  window.sheet?.close();
+  window.sheet?.close(true);
   $("where").textContent = to === "home" ? "Pick a show" : SHOWS[to]?.name || "Nonstop";
   $("said").textContent = "";
   if (how) history[how + "State"]({ page: to }, "", to === "home" ? location.pathname + location.search : "#" + to);
@@ -139,7 +139,7 @@ function draw() {
     b.disabled = !ready;
   });
   // The other lists stay put, so only mark what is on and what has your vote.
-  document.querySelectorAll("#app .row").forEach(b => {
+  document.querySelectorAll(".row").forEach(b => {
     b.disabled = !ready;
     b.toggleAttribute("aria-current", started && b.dataset.id === current.id);
   });
@@ -164,10 +164,11 @@ function drawQueue() {
   }));
 }
 // Songs with your vote that are not in the Top 10, each with its real place, so no vote ever looks lost.
+// They sit behind one row under the chart, and social.js opens them in the panel.
 function drawMine() {
   const top = new Set(TEN.map(v => v.id)), all = ranking();
   const list = all.filter(id => votes[id] === "keep" && !top.has(id)).map(id => [byId(id), all.indexOf(id) + 1]);
-  $("others").hidden = !sharing || !list.length;
+  $("others").hidden = !sharing || !list.length; $("othersCount").textContent = list.length;
   const key = list.map(([v, n]) => v.id + n).join();
   if ($("mine").dataset.key === key) return;
   $("mine").dataset.key = key;
@@ -184,7 +185,7 @@ function songButton(v, { why, from, rank, queued } = {}) {
   words.append(el("b", "", v.title), el("span", "by", v.artist));
   if (why) words.append(el("span", "why", why));
   b.append(words, el("span", "onnow", "On now"), Object.assign(el("i", "play", ""), { innerHTML: "<i></i><i></i><i></i>" })); b.disabled = !ready;
-  b.addEventListener("click", () => { if (queued) skipTo(v); play(v, "tap", from); $("queue").scrollTop = 0; scrollTo({ top: 0, behavior: "smooth" }); });
+  b.addEventListener("click", () => { if (queued) skipTo(v); window.sheet?.close(true); play(v, "tap", from); $("queue").scrollTop = 0; scrollTo({ top: 0, behavior: "smooth" }); });
   return b;
 }
 function heart(v) {

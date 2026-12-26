@@ -1,7 +1,7 @@
 // Profiles, friend battles, crews and the "I called it" badge. Always POST { do, voter, ... }, so a fan's
-// code never ends up in an address. Names and pictures only go to people who have a battle's link.
-const { randomBytes, randomInt } = require("crypto");
-const { CHANNEL, PLACES, credited } = require("./_videos.js");
+// code never ends up in an address. Names and pictures only go to people who have a battle's or crew's link.
+const { createHash, randomBytes, randomInt } = require("crypto");
+const { CHANNEL, credited } = require("./_videos.js");
 const { db, ready, scramble } = require("./_db.js");
 const { DAY, weekStart, name } = require("./_week.js");
 const { topTen } = require("./_chart.js");
@@ -56,21 +56,31 @@ async function battle(b, me) {
 const find = id => one("select id, week::text, a, a_songs, b, b_songs from nxtup.battles where id = $1", [String(id)]);
 const three = list => Array.isArray(list) && new Set(list).size === 3 && list.length === 3 && list.every(s => songs.has(s)) ? list : refuse("Pick three songs.");
 
-// ---- Crews. A vote for a song counts for a crew when its artist is on it.
-async function scores(where, values) {
-  const { rows } = await db().query(`select c.id, c.kind, c.name, c.artist, v.song, count(v.song)::int as n,
+// ---- Crews. A vote for a song counts for a crew when its artist is on it. Only its members and people
+// with its link can see it. `who` names a member without giving away their code.
+const who = (voter, crew) => createHash("sha256").update(`${crew}:${voter}`).digest("hex").slice(0, 16);
+async function crew(id, me) {
+  const { rows } = await db().query(`select c.id, c.name, c.artist, v.song, count(v.song)::int as n,
     (select count(*)::int from nxtup.members where crew = c.id) as fans
     from nxtup.crews c left join nxtup.members m on m.crew = c.id left join nxtup.votes v on v.voter = m.voter and v.week = $1
-    where ${where} group by c.id, v.song`, [thisWeek(), ...values]);
-  const crews = new Map();
-  for (const { song, n, ...c } of rows) {
-    if (!crews.has(c.id)) crews.set(c.id, { ...c, votes: 0 });
-    const v = CHANNEL.find(v => v.id === song);
-    if (v && credited(v).includes(c.artist)) crews.get(c.id).votes += n;
-  }
-  return [...crews.values()];
+    where c.id = $2 group by c.id, v.song`, [thisWeek(), id]);
+  if (!rows.length) return null;
+  const { song, n, ...c } = rows[0];
+  const votes = rows.reduce((sum, r) => { const v = CHANNEL.find(v => v.id === r.song); return v && credited(v).includes(c.artist) ? sum + r.n : sum; }, 0);
+  const { rows: people } = await db().query(`select m.voter, m.shown, p.name, f.jpeg from nxtup.members m join nxtup.profiles p using (voter) left join nxtup.photos f using (voter)
+    where m.crew = $1 and (m.shown or m.voter = $2) order by m.joined_at, m.voter limit 5`, [id, me]);
+  return {
+    ...c, votes,
+    people: people.map(p => ({ who: who(p.voter, id), name: p.name, photo: p.jpeg ? "data:image/jpeg;base64," + p.jpeg : null, you: p.voter === me })),
+    unseen: !!await one("select 1 from nxtup.members where voter = $1 and crew = $2 and shown is not true", [me, id]) // joined before crews showed names
+  };
 }
-const join = (voter, crew) => db().query("insert into nxtup.members (voter, crew) values ($1, $2) on conflict (voter) do update set crew = excluded.crew, joined_at = now()", [voter, crew]);
+// Everyone in a crew has a first name, because the others see it.
+async function join(voter, id, first) {
+  if (first !== undefined || !(await person(voter)).name) await saveName(voter, first);
+  await db().query(`insert into nxtup.members as m (voter, crew, shown) values ($1, $2, true) on conflict (voter)
+    do update set crew = excluded.crew, shown = true, joined_at = case when m.crew = excluded.crew then m.joined_at else now() end`, [voter, id]);
+}
 
 // ---- Everything one fan sees
 async function mine(me) {
@@ -78,12 +88,10 @@ async function mine(me) {
     where (a = $1 or b = $1) and created_at > now() - interval '21 days' order by created_at desc limit 5`, [me]);
   const { rows: called } = await db().query(`select v.song, v.created_at as voted, r.at as reached from nxtup.votes v
     join nxtup.reached r using (week, song) where v.voter = $1 and v.early and r.at > v.created_at order by r.at desc limit 20`, [me]);
-  const table = (await scores("c.kind <> 'chat'", [])).filter(c => c.votes).sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
-  const [crew] = await scores("c.id = (select crew from nxtup.members where voter = $2)", [me]);
+  const mine = await one("select crew from nxtup.members where voter = $1", [me]);
   return {
     ...await person(me), likes: await likes(me), battles: await Promise.all(battles.map(b => battle(b, me))),
-    crew: crew ? { ...crew, place: table.findIndex(c => c.id === crew.id) + 1 || null } : null,
-    table: table.slice(0, 5), called: called.filter(c => songs.has(c.song))
+    crew: mine ? await crew(mine.crew, me) : null, called: called.filter(c => songs.has(c.song))
   };
 }
 
@@ -113,22 +121,19 @@ const JOBS = {
     if (!rowCount) refuse("Someone else has already taken this battle.", 409);
     return { id };
   },
-  async start({ kind, name, artist }, me) {
+  async start({ name, artist, first }, me) {
     const called = typeof name === "string" ? name.trim() : "";
-    if (!["chat", "uni", "city"].includes(kind) || !artists.has(artist)) refuse("Choose an artist from the list.");
-    if (kind === "chat" ? !GROUP.test(called) : !PLACES[kind].includes(called)) refuse(kind === "chat" ? "Use letters and numbers for the name, up to 30." : "Choose a name from the list.");
-    let id = newId();
-    if (kind === "chat") await db().query("insert into nxtup.crews (id, kind, name, artist) values ($1, $2, $3, $4)", [id, kind, called, artist]);
-    else {
-      await db().query("insert into nxtup.crews (id, kind, name, artist) values ($1, $2, $3, $4) on conflict do nothing", [id, kind, called, artist]);
-      ({ id } = await one("select id from nxtup.crews where kind = $1 and name = $2 and artist = $3", [kind, called, artist]));
-    }
+    if (!GROUP.test(called)) refuse("Use letters and numbers for the crew name, up to 30.");
+    if (!artists.has(artist)) refuse("Choose an artist from the list.");
+    if (first !== undefined || !(await person(me)).name) await saveName(me, first);
+    const id = newId();
+    await db().query("insert into nxtup.crews (id, kind, name, artist) values ($1, 'chat', $2, $3)", [id, called, artist]);
     await join(me, id);
   },
-  async crew({ id }) { const [invite] = await scores("c.id = $2", [String(id)]); return { invite: invite || null }; },
-  async join({ id }, me) {
+  async crew({ id }, me) { return { invite: await crew(String(id), me) }; },
+  async join({ id, first }, me) {
     if (!await one("select id from nxtup.crews where id = $1", [String(id)])) refuse("That crew has gone.", 404);
-    await join(me, String(id));
+    await join(me, String(id), first);
   },
   async leave(_, me) { await db().query("delete from nxtup.members where voter = $1", [me]); },
   // Moves a profile to another device: a code that works once, for ten minutes.
@@ -148,9 +153,11 @@ const JOBS = {
     const { rows } = await db().query("select song from nxtup.votes where voter = $1 and week = $2", [them, thisWeek()]);
     return { ...await mine(them), voter, voted: rows.map(r => r.song), week: thisWeek(), devices: await devices.list(them, body.device), fan: !!await one("select 1 from nxtup.fans where voter = $1", [them]) };
   },
-  // Only people with a battle's link can see a picture, so only they can report it. It goes at once, for everyone.
-  async report({ id }, me) {
-    const b = await find(id), other = b?.a === me ? b.b : b && (b.b === me || !b.b) ? b.a : null;
+  // Only people with a battle's or crew's link can see a picture, so only they can report it. It goes at once, for everyone.
+  async report({ id, crew: from, who: person }, me) {
+    let other;
+    if (from) other = (await db().query("select voter from nxtup.members where crew = $1 and shown and voter <> $2", [String(from), me])).rows.find(m => who(m.voter, String(from)) === person)?.voter;
+    else { const b = await find(id); other = b?.a === me ? b.b : b && (b.b === me || !b.b) ? b.a : null; }
     if (other) await db().query("update nxtup.photos set jpeg = null, reported_at = now() where voter = $1", [other]);
   },
   // Signs one device out. The profile and its votes stay, and a new code brings the device back.

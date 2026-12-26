@@ -6,7 +6,7 @@ window.sheet = (() => {
   const box = document.getElementById("panel"), top = document.getElementById("ptop"), veil = document.getElementById("veil");
   const apart = box.classList.contains("apart"), low = () => innerWidth <= (apart ? 900 : 700);
   const rest = [...document.querySelectorAll("header, footer, #home, #page > :not(.stage), .check")];
-  let back = null;
+  let back = null, was = null;
   function fit() {
     if (!box.open) return;
     const v = window.visualViewport, keys = low() && v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0;
@@ -19,23 +19,25 @@ window.sheet = (() => {
   }
   // `from` is what was tapped. The page scrolls to its section first, so on a phone the panel has room to be tall.
   function open(from) {
-    back = from;
+    back = from; was = scrollY;
     if (low()) { from.closest("section").scrollIntoView({ block: "start", behavior: "instant" }); document.documentElement.style.overflow = "hidden"; }
     for (const el of rest) el.inert = true;
     veil.hidden = false; box.style.transform = ""; box.show(); fit();
   }
-  function close() { if (box.open) box.close(); }
+  // Closing goes back to where the page was, unless something was `done` that moves it on.
+  function close(done) { if (done) was = null; if (box.open) box.close(); }
   box.addEventListener("close", () => {
     if (!apart) return;
     for (const el of rest) el.inert = false;
     veil.hidden = true; document.documentElement.style.overflow = "";
+    if (was !== null && low()) scrollTo({ top: was, behavior: "instant" });
     if (back?.isConnected) back.focus({ preventScroll: true });
   });
-  document.getElementById("shut").addEventListener("click", close);
+  document.getElementById("shut").addEventListener("click", () => close());
   if (apart) {
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-    veil.addEventListener("click", close);
-    document.addEventListener("click", e => { if (box.open && !back.contains(e.target) && !e.target.closest("#panel, .stage")) close(); });
+    veil.addEventListener("click", () => close());
+    document.addEventListener("click", e => { const path = e.composedPath(); if (box.open && ![box, back, document.querySelector(".stage")].some(el => path.includes(el))) close(); }); // a tapped row may have left the page by now
     addEventListener("resize", fit); addEventListener("scroll", fit, { passive: true });
   }
   for (const e of ["resize", "scroll"]) window.visualViewport?.addEventListener(e, fit);

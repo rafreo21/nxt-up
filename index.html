@@ -30,7 +30,7 @@
 </head>
 <body data-page="home">
 <svg hidden>
-  <symbol id="i-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.5v17L20.5 12z" fill="currentColor"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol><symbol id="i-on" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.5v17L20.5 12z" fill="currentColor"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 4v16l12-8zM17 4h3.5v16H17z" fill="currentColor"/></symbol>
   <symbol id="i-keep" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.4a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
@@ -147,10 +147,9 @@
     <h2>This week</h2>
     <p id="chartnote" class="chartnote"></p>
     <ol id="ten" class="lite charted"></ol>
-    <div id="others" hidden>
-      <h2>Your other votes</h2>
-      <ol id="mine" class="lite charted"></ol>
-    </div>
+    <!-- Opens the rest of this fan's votes in the panel. The list waits here until then. -->
+    <button id="others" type="button" hidden><span>Your other votes</span><svg class="ic voted" aria-hidden="true"><use href="#i-keep"/></svg><b id="othersCount"></b><svg class="ic" aria-hidden="true"><use href="#i-on"/></svg></button>
+    <div id="keptMine" hidden><ol id="mine" class="lite charted"></ol></div>
   </section>
 
   <section class="side next" data-for="spotlight">
@@ -201,7 +200,7 @@
   <div class="pfoot" id="pfoot"></div>
 </dialog>
 <script src="videos.js"></script>
-<script src="places.js"></script>
+<script src="credited.js"></script>
 <script src="app.js"></script>
 <script src="sheet.js"></script>
 <script src="social.js"></script>
