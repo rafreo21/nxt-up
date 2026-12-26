@@ -13,6 +13,7 @@
   };
   const acts = (...all) => { const d = make("div", "cardacts"); d.append(...all.filter(Boolean)); return d; };
   const field = (label, el) => { const l = make("label", "", label); l.append(el); return l; };
+  const bare = (hint, el) => { el.placeholder = hint; el.setAttribute("aria-label", hint); return el; }; // the hint sits inside, still read out
   const fields = (...all) => { const d = make("div", "fields"); d.append(...all); return d; };
   const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const invited = { battle: params.get("battle"), crew: params.get("crew") };
@@ -58,7 +59,7 @@
   function fill(e, title, { label, seen, inside, send, under, extra }) {
     const known = data?.name || store.get("name", ""), body = $("pbody"), wrong = p("", "wrong"), note = p("");
     const input = Object.assign(make("input"), { value: known, maxLength: 20, autocomplete: "given-name", name: "given-name" });
-    const ask = fields(field("First name", input));
+    const ask = fields(bare("First name", input));
     const go = send && button(label, async () => {
       if (busy) return;
       busy = true; wrong.textContent = ""; $("panel").setAttribute("aria-busy", "true");
@@ -93,7 +94,10 @@
         const li = make("li"), b = make("button"), words = make("span"), dot = make("i");
         b.type = "button"; b.dataset.id = key(x); dot.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-tick"/></svg>';
         words.append(make("b", "", big(x)), small ? make("span", "", small(x)) : ""); b.append(words, dot); li.append(b);
-        b.addEventListener("click", () => { tap(b.dataset.id); mark(); });
+        b.addEventListener("click", () => {
+          tap(b.dataset.id); mark();
+          if (matchMedia("(pointer:coarse)").matches && document.activeElement.matches("input")) document.activeElement.blur(); // puts the phone's keyboard away
+        });
         return li;
       }));
       shown += 15; next.hidden = shown >= found.length; mark();
@@ -250,10 +254,10 @@
     label: "Start", seen: SEEN, under: "crew",
     send: async first => { await call("start", { ...form, first }); form.name = form.artist = ""; },
     inside: mark => {
-      const name = Object.assign(make("input"), { value: form.name, maxLength: 30, placeholder: "Sunday Jollof", autocomplete: "off", enterKeyHint: "done" });
+      const name = Object.assign(make("input"), { value: form.name, maxLength: 30, autocomplete: "off", enterKeyHint: "done" });
       const check = () => mark(form.artist ? `Backing ${form.artist}` : "", form.name.trim() && form.artist);
       name.addEventListener("input", () => { form.name = name.value; check(); }); check();
-      return [fields(field("Crew name", name)), make("h3", "", "Artist you back"), ...rows(form.artist ? [...new Set([form.artist, ...artists])] : artists, { find: "Search artists", more: "More artists", none: "No artists found." }, {
+      return [fields(bare("Crew name, e.g. Sunday Jollof", name)), ...rows(form.artist ? [...new Set([form.artist, ...artists])] : artists, { find: "Search artist you back", more: "More artists", none: "No artists found." }, {
         key: a => a, big: a => a, on: a => [a === form.artist], tap: a => { form.artist = a; check(); }
       })];
     }

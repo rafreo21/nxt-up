@@ -260,7 +260,7 @@ function fill(at) {
   $("pbody").replaceChildren(list, ...(failed ? [wrong] : []));
   if (at) list.querySelector(`[data-id="${at}"] button`)?.focus();
 }
-function openPanel(what) { showing = what; sure = failed = ""; $("pbody").replaceChildren(); fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; $("panel").showModal(); ($("newname") || $("ptitle")).focus(); }
+function openPanel(what) { showing = what; sure = failed = ""; $("pbody").replaceChildren(); fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; sheet.pin(); $("panel").showModal(); ($("newname") || $("ptitle")).focus(); }
 $("mine").addEventListener("click", () => { openPanel("devices"); if (!busy) call("me").then(() => { if (showing === "devices" && !sure) draw(); }, () => {}); }); // the newest list, not the one from when the page opened
 $("panel").addEventListener("click", e => { if (e.target === $("panel")) $("panel").close(); }); // the dark part around it
 document.addEventListener("click", e => { if (!e.target.closest("#menu, #photo")) menu(false); });
