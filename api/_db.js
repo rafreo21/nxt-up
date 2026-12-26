@@ -154,6 +154,21 @@ const STEPS = [
     // Signed-in fans who asked not to be counted, so the admin page does not show how active they are.
     await run("create table nxtup.quiet (voter text primary key)");
     for (const t of ["admin", "admin_open", "quiet"]) await run(`alter table nxtup.${t} enable row level security`);
+  },
+  async run => {
+    // A name and email are now needed to vote, so agreeing to emails is a separate choice. Until now everyone had ticked it.
+    await run("alter table nxtup.fans add column emails_at timestamptz");
+    await run("update nxtup.fans set emails_at = agreed_at");
+    // The same email on two browsers is one fan, so an address can be here once for each browser.
+    await run("alter table nxtup.fans drop constraint fans_pkey");
+    await run("alter table nxtup.fans add primary key (email, voter)");
+    // Votes with a name and email behind them, and then only one for each email. All the counting uses these.
+    // Votes without one stay in the table and count from the moment their fan signs up.
+    await run(`create view nxtup.signed as select distinct on (voter) voter, email from nxtup.fans order by voter, agreed_at desc, email`);
+    await run(`create view nxtup.counted as select distinct on (v.week, v.song, s.email) v.week, v.song, v.voter, v.created_at, s.email
+      from nxtup.votes v join nxtup.signed s using (voter) order by v.week, v.song, s.email, v.created_at`);
+    await run(`create view nxtup.picked as select distinct on (v.week, s.email) v.week, v.artist, v.voter
+      from nxtup.spotlight_votes v join nxtup.signed s using (voter) order by v.week, s.email, v.created_at desc`);
   }
 ];
 

@@ -56,7 +56,7 @@ async function thisWeek(week = name(weekStart())) {
     const last = past.at(-1), lastSeen = Object.fromEntries(past.map(p => [p.artist, p.week]));
     let artist = POOL.find(k => !bare.includes(k)), runnersUp = [];
     if (last) {
-      const { rows } = await client.query("select artist, count(*)::int as n from nxtup.spotlight_votes where week = $1 group by 1", [last.week]);
+      const { rows } = await client.query("select artist, count(*)::int as n from nxtup.picked where week = $1 group by 1", [last.week]);
       const votes = Object.fromEntries(rows.map(r => [r.artist, r.n]));
       // Most votes wins. A tie, or a week with no votes, goes to whoever was listed first.
       const order = last.choices.filter(k => POOL.includes(k) && !bare.includes(k)).sort((a, b) => (votes[b] || 0) - (votes[a] || 0));
@@ -81,11 +81,12 @@ module.exports = async (req, res) => {
       let body; try { body = req.body; } catch {}
       const { artist, voter } = body || {};
       if (!now.choices.includes(artist) || !/^[0-9a-f-]{36}$/.test(voter)) return res.status(400).json({ error: "That vote is not valid" });
+      if (!(await db().query("select 1 from nxtup.fans where voter = $1", [scramble(voter)])).rows.length) return res.status(403).json({ error: "Add your name and email first", signed: false });
       // One pick per browser each week. Picking someone else moves it.
       await db().query(`insert into nxtup.spotlight_votes (week, voter, artist) values ($1, $2, $3)
         on conflict (week, voter) do update set artist = excluded.artist, created_at = now()`, [now.week, scramble(voter), artist]);
     }
-    const { rows } = await db().query("select artist, count(*)::int as n from nxtup.spotlight_votes where week = $1 group by 1", [now.week]);
+    const { rows } = await db().query("select artist, count(*)::int as n from nxtup.picked where week = $1 group by 1", [now.week]);
     res.status(200).json({ ...now, counts: Object.fromEntries(rows.map(r => [r.artist, r.n])) });
   } catch (e) {
     console.error(e.message);

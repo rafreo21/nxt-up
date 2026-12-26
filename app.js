@@ -258,7 +258,7 @@ async function callSpotlight(options) {
   if (!res.ok) throw new Error(res.status);
   const data = await res.json(), find = k => window.ARTISTS.find(a => a.key === k);
   const mine = store.get("spotpick", {});
-  picks = { week: data.week, counts: data.counts, mine: mine.week === data.week ? mine.artist : "" };
+  picks = { week: data.week, counts: data.counts, mine: signedUp() && mine.week === data.week ? mine.artist : "" };
   const next = data.choices.map(find).filter(Boolean), artist = find(data.artist) || SPOT;
   if (artist !== SPOT || next.map(a => a.key).join() !== choices.map(a => a.key).join()) {
     SPOT = artist; choices = next;
@@ -295,6 +295,10 @@ function drawPoll() {
 }
 async function pickNext(a) {
   if (picks.mine === a.key) return;
+  if (!signedUp()) return askFor({ key: a, title: `Pick ${a.name}`, button: "Pick", place: () => $("poll"), then() {
+    document.querySelector(`#choices .pick[data-key="${a.key}"]`)?.focus({ preventScroll: true });
+    pickNext(a);
+  } });
   try {
     const before = picks.week;
     store.set("spotpick", { week: before, artist: a.key });
@@ -566,6 +570,8 @@ async function callVotes(body) {
   if (data.known && !store.get("fan", false) && !store.get("name", "") && !store.get("linked", false)) { store.set("linked", true); sync(); }
   version ||= data.version; if (data.version !== version) outdated = true;
   if (mark !== changes || (voting && !body)) return false; // a vote made since then has a newer answer on its way
+  if (data.signed !== signedUp()) { store.set("fan", data.signed); callSpotlight().catch(() => {}); }
+  held = data.waiting;
   const mine = data.mine.filter(id => votes[id] !== "drop");
   const had = JSON.stringify(Object.keys(votes).filter(id => votes[id] === "keep").sort()), has = JSON.stringify(mine.sort());
   if (had !== has) {
@@ -594,11 +600,11 @@ function readAgain() {
   const saved = store.get("votes", {});
   for (const id in votes) delete votes[id];
   Object.assign(votes, saved); voter = store.get("voter", voter);
-  const pick = store.get("spotpick", {}); if (picks.week) { picks.mine = pick.week === picks.week ? pick.artist : ""; drawPoll(); }
+  const pick = store.get("spotpick", {}); if (picks.week) { picks.mine = signedUp() && pick.week === picks.week ? pick.artist : ""; drawPoll(); }
   draw();
 }
 addEventListener("storage", e => {
-  if (["nxtup.votes", "nxtup.voter", "nxtup.spotpick"].includes(e.key)) readAgain();
+  if (["nxtup.votes", "nxtup.voter", "nxtup.spotpick", "nxtup.fan"].includes(e.key)) readAgain();
   if (e.key === "nxtup.voted") loadVotes(); // set once the server has it, so the numbers are ready
 });
 addEventListener("pageshow", e => { if (e.persisted) { readAgain(); loadVotes(); } });
@@ -642,7 +648,7 @@ function slide(redraw) {
   }
 }
 async function setVote(v, kind, row) {
-  if (kind === "keep" && askFirst(v, row)) return;
+  if (kind === "keep" && sharing && !signedUp()) return askSong(v, row);
   if (asking) stopAsking();
   const before = votes[v.id], on = kind === "keep", inChart = row?.closest(".charted");
   if (kind) votes[v.id] = kind; else delete votes[v.id];
@@ -653,6 +659,7 @@ async function setVote(v, kind, row) {
     const newest = await callVotes({ id: v.id, on });
     // The chart moves first, so the list, the number under the video and the card always agree.
     store.set("voted", Date.now());
+    if (on && !signedUp()) { voting--; draw(); return askSong(v, row); } // the server has no name for this browser any more
     if (newest) {
       rankSongs(); draw();
       if (on && (v === current || inChart)) showCard(v, row && document.querySelector(`#ten .row[data-id="${v.id}"]`)?.parentElement);
@@ -737,70 +744,77 @@ $("cardLink").addEventListener("click", async () => {
 });
 $("cardClose").addEventListener("click", hideCard);
 
-// ---- Name and email: asked before a vote, never at the door, until this fan has added them. Skipping
-// always votes, because agreeing to emails has to be a free choice. It rests the question for a week.
+// ---- Name and email: needed before a vote or a Spotlight pick, never at the door, and only once in each
+// browser. Agreeing to emails is a separate tick and a free choice.
 const askBox = $("ask"); // kept here, because a redraw can lift it off the page for a moment
-let asking = null, asked = false, welcome = "";
+let asking = null, held = 0, welcome = "";
+const signedUp = () => store.get("fan", false);
 const typing = () => askBox.contains(document.activeElement) ? document.activeElement : null;
-function askFirst(v, row) {
-  if (!sharing || asked || store.get("fan", false) || Date.now() - store.get("notnow", 0) < 7 * 864e5) return false;
-  if (asking?.v === v) { stopAsking(); return true; } // a second tap on the same heart changes your mind
+// `key` is the song or artist, `place` finds where the question sits and `then` is what was tapped.
+function askFor({ key, title, button, place, then }) {
+  if (asking?.key === key) return stopAsking(); // a second tap on the same thing changes your mind
   hideCard();
-  asking = { v, list: row?.parentElement };
-  $("joinTitle").textContent = `Vote for ${v.title}`;
+  asking = { key, place, then };
+  $("joinTitle").textContent = title; $("join").querySelector("[type=submit]").textContent = button;
+  $("joinWhy").textContent = held ? `Add your name and email once. Your ${held === 1 ? "earlier vote counts" : `${held} earlier votes count`} again too.` : "Add your name and email once, then vote as much as you like.";
   $("joinName").value ||= store.get("name", "");
   $("joinError").textContent = "";
   askBox.hidden = false; placeAsk();
   $("joinTitle").focus({ preventScroll: true });
   askBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  return true;
 }
-const askedRow = () => asking.list?.querySelector(`.row[data-id="${asking.v.id}"]`)?.parentElement;
+function askSong(v, row) {
+  const list = row?.parentElement, now = () => list?.querySelector(`.row[data-id="${v.id}"]`)?.parentElement;
+  askFor({ key: v, title: `Vote for ${v.title}`, button: "Vote", place: now, then() {
+    const row = now();
+    (row?.querySelector(".heart") || $("keep")).focus({ preventScroll: true });
+    setVote(v, "keep", row);
+  } });
+}
 // The lists redraw when a song ends. The question stays with its song, or moves under the video if that song has left.
 function placeAsk(field) {
   if (!asking) return;
-  const place = askedRow() || $("after");
+  const place = asking.place() || $("after");
   if (askBox.parentElement !== place || !askBox.isConnected) place.append(askBox);
   if (field && field !== document.activeElement) field.focus({ preventScroll: true });
 }
 function stopAsking() { asking = null; askBox.hidden = true; $("after").prepend(askBox); }
-function voteNow() {
-  const { v } = asking, row = askedRow();
-  asked = true; stopAsking();
-  (row?.querySelector(".heart") || $("keep")).focus({ preventScroll: true });
-  setVote(v, "keep", row);
-}
 askBox.addEventListener("keydown", e => { if (e.key === "Escape") stopAsking(); });
+$("joinNot").addEventListener("click", stopAsking);
 const sendFan = body => fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, ...body }) });
-$("joinSkip").addEventListener("click", () => { store.set("notnow", Date.now()); voteNow(); });
 $("join").addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("joinName").value.trim(), email = $("joinEmail"), go = $("join").querySelector("[type=submit]");
   const say = wrong => {
-    for (const id of ["joinName", "joinEmail", "joinYes"]) $(id).toggleAttribute("aria-invalid", wrong?.[0] === id);
+    for (const id of ["joinName", "joinEmail"]) $(id).toggleAttribute("aria-invalid", wrong?.[0] === id);
     $("joinError").textContent = wrong ? wrong[1] : "";
     if (wrong?.[0]) $(wrong[0]).focus();
     return !!wrong;
   };
-  if (go.disabled || say(!name ? ["joinName", "Add your first name, or skip."]
-    : !email.value.trim() || !email.checkValidity() ? ["joinEmail", "Check your email address. It should look like name@example.com."]
-    : !$("joinYes").checked ? ["joinYes", "Tick the box if you want the emails, or skip."] : null)) return;
+  if (go.disabled || say(!name ? ["joinName", "Add your first name."]
+    : !email.value.trim() || !email.checkValidity() ? ["joinEmail", "Check your email address. It should look like name@example.com."] : null)) return;
+  const yes = $("joinYes").checked;
   go.disabled = true;
   try {
-    const res = await sendFan({ name, email: email.value.trim(), yes: true });
+    const res = await sendFan({ name, email: email.value.trim(), yes });
     if (!res.ok) {
       const { error, field } = await res.json().catch(() => ({}));
-      return say([{ name: "joinName", email: "joinEmail", yes: "joinYes" }[field], error || "That did not go through. Try again."]);
+      return say([{ name: "joinName", email: "joinEmail" }[field], error || "That did not go through. Try again."]);
     }
-    store.set("fan", true);
+    store.set("fan", true); changes++; // an answer from before this is out of date
     $("join").reset();
     // The same name is used on their page and in battles, so they never type it twice.
     if (!store.get("name", "")) {
       const first = name.slice(0, 20).trim(); store.set("name", first);
       fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "profile", name: first, voter }) }).catch(() => {});
     }
-    welcome = `You're in, ${name}. Emails start soon.`;
-    if (asking) voteNow();
+    welcome = `You're in, ${name}.${yes ? " Emails start soon." : ""}`;
+    const then = asking?.then, picking = !!asking?.key.key; // artists have a key, songs do not
+    stopAsking();
+    then?.();
+    // Earlier votes and an earlier pick count again too. What was just sent brings its own answer.
+    if (!voting) loadVotes();
+    if (!picking) callSpotlight().catch(() => {});
   } catch { say([null, "That did not go through. Try again."]); } finally { go.disabled = false; }
 });
 

@@ -29,29 +29,30 @@ async function everything() {
     return Object.fromEntries(["week", "ever"].map(k => [k, rows.filter(r => r[k]).sort((a, b) => b[k] - a[k]).map(r => [r.song, r[k]])]));
   };
   const watched = await top("select song, coalesce(sum(times) filter (where day >= $1), 0)::int as week, sum(times)::int as ever from nxtup.watches group by song order by song");
-  const voted = await top("select song, count(*) filter (where week = $1)::int as week, count(*)::int as ever from nxtup.votes group by song order by song");
+  const voted = await top("select song, count(*) filter (where week = $1)::int as week, count(*)::int as ever from nxtup.counted group by song order by song");
   // Everyone who gave a name, for the emails or for a battle or crew. Activity is a day and a number, never which songs.
-  const { rows: fans } = await db().query(`with people as (
-      select voter, max(name) as name, string_agg(email, ', ' order by agreed_at desc) as email, min(agreed_at) as joined from nxtup.fans group by voter
-    ), named as (
-      select voter, coalesce(p.name, f.name) as name, f.email, coalesce(f.joined, p.updated_at) as joined
-      from people f full join nxtup.profiles p using (voter)
+  const { rows: fans } = await db().query(`with who as ( -- one line for each email, whatever number of browsers it is on
+      select coalesce(s.email, voter) as person, voter, coalesce(p.name, f.name) as name, s.email, coalesce(f.agreed_at, p.updated_at) as joined, f.emails_at is not null as emails
+      from nxtup.signed s join nxtup.fans f using (voter, email) full join nxtup.profiles p using (voter)
+    ), active as (
+      select voter, seen_at as at, null as song from nxtup.devices where seen_at >= $1 union all
+      select voter, at, null from nxtup.places where at >= $1 union all
+      select voter, at, song from nxtup.seen where at >= $1
     )
-    select n.*, q.voter is not null as quiet,
-      case when q.voter is null then greatest(
-        (select max(seen_at) from nxtup.devices d where d.voter = n.voter and seen_at >= $1),
-        (select max(at) from nxtup.places l where l.voter = n.voter and at >= $1),
-        (select max(at) from nxtup.seen s where s.voter = n.voter and at >= $1)) end as last,
-      case when q.voter is null then (select count(*)::int from nxtup.seen s where s.voter = n.voter and at >= $1) end as played
-    from named n left join nxtup.quiet q using (voter) order by joined desc, n.voter`, [SINCE]);
-  const { rows: votes } = await db().query("select song, voter, week::text, created_at as at from nxtup.votes order by created_at desc, song");
+    select array_agg(distinct w.voter) as voters, (array_agg(w.name order by w.joined desc))[1] as name, max(w.email) as email, min(w.joined) as joined, bool_or(w.emails) as emails,
+      bool_or(q.voter is not null) as quiet, max(a.at) as last, count(distinct a.song)::int as played
+    from who w left join active a using (voter) left join nxtup.quiet q using (voter) group by w.person order by min(w.joined) desc, w.person`, [SINCE]);
+  for (const f of fans) if (f.quiet) f.last = f.played = null;
+  // Votes that count, and the ones waiting for a name and email.
+  const { rows: votes } = await db().query(`select song, voter, week::text, created_at as at, true as counts from nxtup.counted
+    union all select song, voter, week::text, created_at, false from nxtup.votes v where not exists (select from nxtup.fans f where f.voter = v.voter) order by at desc, song`);
   // A fan's scrambled code stays here. The page only needs to know which votes belong together.
-  const place = new Map(fans.map((f, i) => [f.voter, i])), guests = new Map();
+  const place = new Map(fans.flatMap((f, i) => f.voters.map(v => [v, i]))), guests = new Map();
   for (const v of [...votes].reverse()) if (!place.has(v.voter) && !guests.has(v.voter)) guests.set(v.voter, guests.size + 1);
   return {
     now, weeks, watched, voted, since: SINCE,
-    fans: fans.map(({ voter, ...f }) => f),
-    votes: votes.map(v => ({ song: v.song, fan: place.get(v.voter) ?? null, guest: guests.get(v.voter) ?? null, now: v.week === now, at: v.at })),
+    fans: fans.map(({ voters, ...f }) => f),
+    votes: votes.map(v => ({ song: v.song, fan: place.get(v.voter) ?? null, guest: guests.get(v.voter) ?? null, now: v.week === now, at: v.at, counts: v.counts })),
     guests: guests.size
   };
 }

@@ -23,7 +23,7 @@ async function person(voter) {
   return { name: p?.name || null, photo: p?.jpeg ? "data:image/jpeg;base64," + p.jpeg : null };
 }
 async function likes(voter) {
-  const { rows } = await db().query("select song from nxtup.votes where voter = $1 group by song order by max(created_at) desc limit 100", [voter]);
+  const { rows } = await db().query("select song from nxtup.votes join nxtup.signed using (voter) where voter = $1 group by song order by max(created_at) desc limit 100", [voter]);
   return rows.map(r => r.song).filter(s => songs.has(s));
 }
 async function saveName(voter, given) {
@@ -60,9 +60,9 @@ const three = list => Array.isArray(list) && new Set(list).size === 3 && list.le
 // with its link can see it. `who` names a member without giving away their code.
 const who = (voter, crew) => createHash("sha256").update(`${crew}:${voter}`).digest("hex").slice(0, 16);
 async function crew(id, me) {
-  const { rows } = await db().query(`select c.id, c.name, c.artist, v.song, count(v.song)::int as n,
+  const { rows } = await db().query(`select c.id, c.name, c.artist, v.song, count(distinct v.email)::int as n,
     (select count(*)::int from nxtup.members where crew = c.id) as fans
-    from nxtup.crews c left join nxtup.members m on m.crew = c.id left join nxtup.votes v on v.voter = m.voter and v.week = $1
+    from nxtup.crews c left join nxtup.members m on m.crew = c.id left join (select * from nxtup.votes join nxtup.signed using (voter)) v on v.voter = m.voter and v.week = $1
     where c.id = $2 group by c.id, v.song`, [thisWeek(), id]);
   if (!rows.length) return null;
   const { song, n, ...c } = rows[0];
@@ -86,7 +86,7 @@ async function join(voter, id, first) {
 async function mine(me) {
   const { rows: battles } = await db().query(`select id, week::text, a, a_songs, b, b_songs from nxtup.battles
     where (a = $1 or b = $1) and created_at > now() - interval '21 days' order by created_at desc limit 5`, [me]);
-  const { rows: called } = await db().query(`select v.song, v.created_at as voted, r.at as reached from nxtup.votes v
+  const { rows: called } = await db().query(`select v.song, v.created_at as voted, r.at as reached from nxtup.votes v join nxtup.signed using (voter)
     join nxtup.reached r using (week, song) where v.voter = $1 and v.early and r.at > v.created_at order by r.at desc limit 20`, [me]);
   const mine = await one("select crew from nxtup.members where voter = $1", [me]);
   return {
@@ -150,7 +150,7 @@ const JOBS = {
     if (!voter) refuse("That code did not work. Get a new one on your other device.");
     const them = scramble(voter);
     await devices.remember(them, body.device, body.about);
-    const { rows } = await db().query("select song from nxtup.votes where voter = $1 and week = $2", [them, thisWeek()]);
+    const { rows } = await db().query("select song from nxtup.votes join nxtup.signed using (voter) where voter = $1 and week = $2", [them, thisWeek()]);
     return { ...await mine(them), voter, voted: rows.map(r => r.song), week: thisWeek(), devices: await devices.list(them, body.device), fan: !!await one("select 1 from nxtup.fans where voter = $1", [them]) };
   },
   // Only people with a battle's or crew's link can see a picture, so only they can report it. It goes at once, for everyone.

@@ -8,7 +8,7 @@ const listed = new Map(CHANNEL.map((v, i) => [v.id, i]));
 async function chart(week, on = db()) {
   const last = name(new Date(new Date(week) - 7 * DAY));
   const { rows } = await on.query(
-    "select week::text, song, count(*)::int as n, max(created_at) as at from nxtup.votes where week = any($1::date[]) group by 1, 2", [[week, last]]);
+    "select week::text, song, count(*)::int as n, max(created_at) as at from nxtup.counted where week = any($1::date[]) group by 1, 2", [[week, last]]);
   const of = w => Object.fromEntries(rows.filter(r => r.week === w).map(r => [r.song, r.n]));
   const got = Object.fromEntries(rows.filter(r => r.week === week).map(r => [r.song, +r.at]));
   const counts = of(week), before = of(last), start = id => TOP10.includes(id) ? TOP10.indexOf(id) : 99;

@@ -41,7 +41,9 @@ button.line:focus-visible{outline-offset:2px}
 .all{margin-top:14px}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0 0 24px;font-size:15px}
 .facts dt{opacity:.75}.facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
+
 .pbody h3{margin:0 0 6px;font-size:18px;font-weight:800}
+.pbody .held{margin-top:28px}
 .pbody input{width:100%;min-height:44px;margin-bottom:10px;padding:8px 12px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
 h1:focus{outline:none}
 /* The tabs: a bar on the left, or along the bottom on a phone. */
@@ -152,13 +154,20 @@ function page(data) {
   function fan(f) {
     const theirs = votes.filter(v => fans[v.fan] === f);
     open(f.name, el("dl", null, [
-      ...fact("Email", f.email || "None"), ...fact("Joined", moment(f.joined)), ...fact("Last visit", seen(f)),
+      ...fact("Email", f.email || "None"), ...fact("Wants emails", f.emails ? "Yes" : "No"), ...fact("Joined", moment(f.joined)), ...fact("Last visit", seen(f)),
       ...fact("Songs played", f.quiet ? "Not counted" : String(f.played))
     ], "facts"), el("h3", "Votes"), theirs.length ? voteList(theirs) : none("No votes yet."));
   }
   const voteList = all => el("ol", null, all.map(v => el("li", null, [el("div", null, [el("b", song(v.song).title, [el("span", song(v.song).artist)]), el("small", moment(v.at))], "line")])), "plain");
+  function waiting() {
+    open("No name yet", el("p", "Their votes don't count until they add a name and email."), el("ol", null, Array.from({ length: guests }, (_, i) => {
+      const row = tap(null, () => guest(i + 1), "line");
+      row.append(el("b", `No name ${i + 1}`), el("small", count(votes.filter(v => v.guest === i + 1).length, "vote")));
+      return el("li", null, [row]);
+    }), "plain"));
+  }
   // Someone without a name is still one browser, so everything it voted for shows together.
-  const guest = n => open(`No name ${n}`, el("p", "One browser that voted without a name."), voteList(votes.filter(v => v.guest === n)));
+  const guest = n => open(`No name ${n}`, el("p", "One browser. Its votes count once it adds a name and email."), voteList(votes.filter(v => v.guest === n)));
   const find = Object.assign(el("input", null, [], "search"), { type: "search", placeholder: "Search name or email", autocomplete: "off" }), found = el("ol", null, [], "plain"), rest = tap("", () => { most += 50; fill(); }, "all");
   find.setAttribute("aria-label", find.placeholder);
   let most = 50;
@@ -170,18 +179,22 @@ function page(data) {
   }
   find.addEventListener("input", () => { most = 50; fill(); }); fill();
   const people = [...(fans.length > 5 ? [find] : []), ...(fans.length ? [found, rest] : [none("Nobody has added a name yet.")]),
-    none(`${guests ? `${count(guests, "more fan")} voted without a name. ` : ""}Emails are as typed, not checked yet. Last visit and songs played count from ${moment(since)}.`)];
+    ...(guests ? [tap(`${count(guests, "browser")} without a name`, waiting, "all")] : []),
+    none(`Emails are as typed, not checked yet. Last visit and songs played count from ${moment(since)}.`)];
 
   // ---- Songs, for this week or since the start
   const lists = el("div", null, [], "lists"), span = el("div", null, [], "span");
   let when = "week";
   function voters(id) {
     const all = votes.filter(v => v.song === id && (when === "ever" || v.now));
-    open(song(id).title, el("p", `${count(all.length, "vote")} ${when === "week" ? "this week" : "since the start"}`), el("ol", null, all.map(v => {
+    const line = v => {
       const f = fans[v.fan], row = tap(null, () => f ? fan(f) : guest(v.guest), "line");
-      row.append(el("b", f ? f.name : `No name ${v.guest}`, [el("span", f ? f.email || "No email" : "Skipped the form")]), el("small", moment(v.at)));
+      row.append(el("b", f ? f.name : `No name ${v.guest}`, [el("span", f ? f.email || "No email" : "No name or email yet")]), el("small", moment(v.at)));
       return el("li", null, [row]);
-    }), "plain"));
+    };
+    const good = all.filter(v => v.counts), held = all.filter(v => !v.counts);
+    open(song(id).title, el("p", `${count(good.length, "vote")} ${when === "week" ? "this week" : "since the start"}`), el("ol", null, good.map(line), "plain"),
+      ...(held.length ? [el("h3", "Not counted yet", [], "held"), el("ol", null, held.map(line), "plain")] : []));
   }
   const place = (rows, n) => String(rows.findIndex(r => r[1] === n) + 1);
   const songRow = (rows, act) => ([id, n]) => {

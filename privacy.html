@@ -25,8 +25,8 @@
 
   <h2>What we keep</h2>
   <p><b>Switch on:</b> the day of your last visit, in a cookie in your browser. It adds one to our totals, so we know if fans come back. We keep only the totals. <a href="#count">Say no</a></p>
-  <p><b>Watch or vote:</b> a random code in your browser, and a scrambled copy of it beside your votes and Spotlight pick. Without your name we can't tell who you are. We also count how often each song is watched, as a total that does not say who watched. <a href="#count">Say no</a></p>
-  <p><b>Add your name and email:</b> your first name, your email address, the day you said yes and your votes. We ask before you vote, and you can skip it. We only email you because you ticked the box.</p>
+  <p><b>Watch:</b> a random code in your browser, and a scrambled copy of it beside your votes and Spotlight pick. Without your name we can't tell who you are. We also count how often each song is watched, as a total that does not say who watched. <a href="#count">Say no</a></p>
+  <p><b>Vote:</b> your first name, your email address, the day you added them and your votes. You need them to vote, so each fan counts once. Votes made without them wait, and count when you add them. We only email you if you tick the box for it.</p>
   <p><b>Battle a friend:</b> your first name, your three songs and who you played. We keep these so the battle you chose can work.</p>
   <p><b>Join a crew:</b> your first name, the crew and the artist it backs.</p>
   <p><b>Add a picture:</b> a small square copy of it. We drop anything hidden in the file, such as where it was taken.</p>
@@ -60,12 +60,12 @@
   <p>Unhappy with our answer? Complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner's Office</a>.</p>
 
   <h2>Remove your details</h2>
-  <p>This removes your name, email, picture, battles and crew. You can also remove just your picture on <a href="profile.html">your page</a>. Use the browser you signed up on. Your battles also go for the friends you played. Your votes stay, without your name.</p>
+  <p>This removes your name, email, picture, battles and crew. You can also remove just your picture on <a href="profile.html">your page</a>. Use the browser you signed up on. Your battles also go for the friends you played. Your votes stop counting.</p>
   <p><button id="remove" type="button">Remove my details</button></p>
   <p id="removed" role="status"></p>
 
   <h2>Age</h2>
-  <p>You must be 13 or over to ask for emails, battle a friend, join a crew or add a picture.</p>
+  <p>You must be 13 or over to vote, get emails, battle a friend, join a crew or add a picture.</p>
 </main>
 <script>
 // Saying no is kept in a cookie for a year, because it has to be remembered somewhere.
@@ -91,7 +91,7 @@ document.getElementById("remove").addEventListener("click", async e => {
     const send = async (to, body) => { const res = await fetch("api/" + to, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!res.ok) throw 0; };
     if (stop) await send("fans", { stop });
     if (voter) { await send("fans", { remove: true, voter }); await send("social", { do: "forget", voter }); }
-    try { localStorage.removeItem("nxtup.fan"); localStorage.removeItem("nxtup.name"); for (const k of ["places", "seen", "unsent", "arrived", "linked", "device", "told"]) localStorage.removeItem("nxtup." + k); localStorage.setItem("nxtup.notnow", Date.now()); window.carry?.(); } catch {}
+    try { localStorage.removeItem("nxtup.fan"); localStorage.removeItem("nxtup.name"); for (const k of ["places", "seen", "unsent", "arrived", "linked", "device", "told"]) localStorage.removeItem("nxtup." + k); window.carry?.(); } catch {}
     say.textContent = "Done. Your details are removed, and you will get no emails. Backup copies go within 30 days.";
   } catch { say.textContent = "That did not work. Try again, or write to us."; b.disabled = false; }
 });

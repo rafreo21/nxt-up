@@ -1,4 +1,4 @@
-// Shared weekly votes, one per song per browser. GET reads the chart, POST adds or removes a vote.
+// Shared weekly votes, one per song for each fan with a name and email. GET reads the chart, POST adds or removes a vote.
 // Every POST also answers with the songs this fan has voted for, and one without a song only asks that.
 const { CHANNEL } = require("./_videos.js");
 const { db, ready, scramble } = require("./_db.js");
@@ -42,6 +42,8 @@ async function join(was, fan) {
     await client.query("insert into nxtup.places select $2, show, song, sec, at from nxtup.places where voter = $1 on conflict do nothing", [was, fan]);
     await client.query("insert into nxtup.seen select $2, song, at from nxtup.seen where voter = $1 on conflict do nothing", [was, fan]);
     for (const t of ["places", "seen"]) await client.query(`delete from nxtup.${t} where voter = $1`, [was]);
+    await client.query("insert into nxtup.fans (email, name, voter, agreed_at, confirmed_at, emails_at) select email, name, $2, agreed_at, confirmed_at, emails_at from nxtup.fans where voter = $1 on conflict do nothing", [was, fan]);
+    await client.query("delete from nxtup.fans where voter = $1", [was]);
     await client.query("update nxtup.quiet set voter = $2 where voter = $1 and not exists (select from nxtup.quiet where voter = $2)", [was, fan]);
     await client.query("update nxtup.devices set voter = $2 where voter = $1", [was, fan]);
     await client.query("commit");
@@ -64,12 +66,14 @@ module.exports = async (req, res) => {
     const fan = scramble(voter);
     if (was && was !== voter) await join(scramble(was), fan);
     if (about) await devices.remember(fan, device, about);
-    const now = asking ? await chart(week) : await vote(week, id, fan, on);
+    // No name and email, no vote. Any older votes from this browser wait until it has them.
+    const { rows: [{ signed }] } = await db().query("select exists(select from nxtup.fans where voter = $1) as signed", [fan]);
+    const now = asking || on && !signed ? await chart(week) : await vote(week, id, fan, on);
     const { rows } = await db().query("select song from nxtup.votes where week = $1 and voter = $2 order by created_at", [week, fan]);
     // Someone with a profile is signed in here, even if this browser has no note of it. It then joins their list of devices.
     const { rows: [{ known }] } = await db().query("select exists(select from nxtup.profiles where voter = $1) or exists(select from nxtup.fans where voter = $1) as known", [fan]);
     // The version tells a tab that was left open when there is a newer site.
-    res.status(200).json({ ...now, mine: rows.map(r => r.song), known, version: process.env.VERCEL_GIT_COMMIT_SHA || "" });
+    res.status(200).json({ ...now, mine: signed ? rows.map(r => r.song) : [], waiting: signed ? 0 : rows.length, signed, known, version: process.env.VERCEL_GIT_COMMIT_SHA || "" });
   } catch (e) {
     console.error(e.message);
     res.status(502).json({ error: "Votes are not working right now" });
