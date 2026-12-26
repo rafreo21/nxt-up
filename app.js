@@ -462,10 +462,11 @@ if (!voter) {
 let voting = 0, changes = 0, version = "";
 async function callVotes(body) {
   const mark = changes, was = store.get("was", null); // this fan's code from the old address, see move.js
-  const res = await fetch("api/votes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, ...(was && { was }), ...body }) });
+  const res = await fetch("api/votes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, ...thisDevice(), ...(was && { was }), ...body }) });
   if (!res.ok) throw new Error(res.status);
   if (was) store.drop("was");
   const data = await res.json();
+  if (data.out) { signOut(); return false; }
   version ||= data.version; if (data.version !== version) outdated = true;
   if (mark !== changes || (voting && !body)) return false; // a vote made since then has a newer answer on its way
   const mine = data.mine.filter(id => votes[id] !== "drop");
@@ -489,8 +490,8 @@ async function loadVotes() {
 // Links to our own pages stay inside the app, where there are no tabs.
 if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) document.querySelectorAll('a[target="_blank"][href^="privacy"]').forEach(a => a.removeAttribute("target"));
 // Just added to a home screen: the code came across in a cookie (move.js), the name has to be asked for.
-if (store.get("arrived", false)) fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "me", voter }) })
-  .then(r => r.ok ? r.json() : Promise.reject()).then(me => { if (me.name && !store.get("name", "")) store.set("name", me.name); store.drop("arrived"); }).catch(() => {});
+if (store.get("arrived", false)) fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "me", voter, ...thisDevice() }) })
+  .then(r => r.ok ? r.json() : Promise.reject()).then(me => { if (me.out) return signOut(); if (me.name && !store.get("name", "")) store.set("name", me.name); store.drop("arrived"); }).catch(() => {});
 // Another tab voted, picked an artist or moved in a profile.
 function readAgain() {
   const saved = store.get("votes", {});

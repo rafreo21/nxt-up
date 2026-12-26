@@ -126,6 +126,15 @@ const STEPS = [
     // How many times each song was watched each day. Totals only, like the visits.
     await run("create table nxtup.watches (day date not null, song text not null, times int not null default 0, primary key (day, song))");
     await run("alter table nxtup.watches enable row level security");
+  },
+  async run => {
+    // The devices a fan is signed in on. See api/_devices.js.
+    await run(`create table nxtup.devices (
+      device text primary key, id text not null unique, voter text, kind text, way text,
+      seen_at timestamptz not null default now(), out_at timestamptz
+    )`);
+    await run("create index on nxtup.devices (voter)");
+    await run("alter table nxtup.devices enable row level security");
   }
 ];
 

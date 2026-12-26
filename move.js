@@ -35,8 +35,9 @@
     if (found[2] === "1") localStorage.setItem("nxtup.fan", "true");
     localStorage.setItem("nxtup.arrived", "true"); // their name is fetched once, see app.js
   } catch {}
-  let last = null;
+  let last = null, leaving = false;
   window.carry = () => {
+    if (leaving) return;
     const voter = read("voter"), used = read("fan") || read("name") || Object.values(read("votes") || {}).includes("keep") || read("arrived");
     const text = voter && used ? `${voter}.${read("fan") ? 1 : 0}` : "";
     if (text === last) return;
@@ -44,4 +45,38 @@
     if (text) put(text, 604800); else if (document.cookie.includes("nxtup_me=")) put("", 0);
   };
   carry();
+
+  // A signed-in browser makes up a code of its own, so its owner can see it in their list and disconnect it.
+  // What it says about itself: the kind of device and the browser. Once a day is enough.
+  const about = () => {
+    const ua = navigator.userAgent, app = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    const kind = /iPhone|iPod/.test(ua) ? "iPhone" : /iPad/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? "iPad"
+      : /Android/.test(ua) ? /Mobile/.test(ua) ? "Android phone" : "Android tablet"
+      : /Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows PC" : /CrOS/.test(ua) ? "Chromebook" : /Linux/.test(ua) ? "Linux PC" : "Device";
+    const way = app ? "App" : /Edg/.test(ua) ? "Edge" : /OPR|OPT/.test(ua) ? "Opera" : /SamsungBrowser/.test(ua) ? "Samsung Internet"
+      : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "Browser";
+    return { kind, way };
+  };
+  window.thisDevice = always => {
+    if (always !== "join" && !read("fan") && !read("name") && !read("linked")) return {};
+    let device = read("device");
+    try {
+      if (!device) {
+        device = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem("nxtup.device", JSON.stringify(device));
+      }
+      const told = new Date().toDateString() + read("voter");
+      if (!always && read("told") === told) return { device };
+      localStorage.setItem("nxtup.told", JSON.stringify(told));
+    } catch { return {}; }
+    return { device, about: about() };
+  };
+  // Disconnected from another device: forget everything here and start again as someone new.
+  window.signOut = () => {
+    if (leaving) return;
+    leaving = true; put("", 0);
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith("nxtup.") && k !== "nxtup.moved") localStorage.removeItem(k); } catch {}
+    location.replace(location.pathname);
+  };
+  addEventListener("storage", e => { if (e.key === "nxtup.voter" && e.newValue === null) location.reload(); });
 })();

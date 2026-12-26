@@ -4,6 +4,7 @@ const { CHANNEL } = require("./_videos.js");
 const { db, ready, scramble } = require("./_db.js");
 const { weekStart, name } = require("./_week.js");
 const { chart } = require("./_chart.js");
+const devices = require("./_devices.js");
 const songs = new Set(CHANNEL.map(v => v.id));
 
 // Beside the vote it notes whether the song was still outside the Top 10, and the moment each song got
@@ -38,6 +39,7 @@ async function join(was, fan) {
     await client.query(`insert into nxtup.spotlight_votes (week, voter, artist, created_at) select week, $2, artist, created_at
       from nxtup.spotlight_votes where voter = $1 on conflict do nothing`, [was, fan]);
     await client.query("delete from nxtup.spotlight_votes where voter = $1", [was]);
+    await client.query("update nxtup.devices set voter = $2 where voter = $1", [was, fan]);
     await client.query("commit");
   } catch (e) { await client.query("rollback").catch(() => {}); throw e; } finally { client.release(); }
 }
@@ -50,12 +52,14 @@ module.exports = async (req, res) => {
     if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Use GET or POST" });
     if (req.method === "GET") { await ready(); return res.status(200).json(await chart(week)); }
     let body; try { body = req.body; } catch {}
-    const { id, voter, on, was } = body || {}, asking = id === undefined, code = /^[0-9a-f-]{36}$/;
+    const { id, voter, on, was, device, about } = body || {}, asking = id === undefined, code = /^[0-9a-f-]{36}$/;
     if (!code.test(voter) || was !== undefined && !code.test(was) || !asking && (!songs.has(id) || typeof on !== "boolean"))
       return res.status(400).json({ error: "That vote is not valid" });
     await ready();
+    if (await devices.isOut(device)) return res.status(200).json({ out: true });
     const fan = scramble(voter);
     if (was && was !== voter) await join(scramble(was), fan);
+    if (about) await devices.remember(fan, device, about);
     const now = asking ? await chart(week) : await vote(week, id, fan, on);
     const { rows } = await db().query("select song from nxtup.votes where week = $1 and voter = $2 order by created_at", [week, fan]);
     // The version tells a tab that was left open when there is a newer site.

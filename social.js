@@ -21,10 +21,11 @@
   async function call(job, body = {}) {
     let res, answer;
     try {
-      res = await fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, do: job, voter }) });
+      res = await fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, do: job, voter, ...thisDevice() }) });
       answer = await res.json();
     } catch { throw new Error("That did not work. Try again."); }
     if (!res.ok) throw Object.assign(new Error(answer.error), { status: res.status });
+    if (answer.out) { signOut(); throw new Error("This device was disconnected."); }
     data = answer; return answer;
   }
   // A panel redraws itself, and says what went wrong in its own words. `keep` holds what was typed.

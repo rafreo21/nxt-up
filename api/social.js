@@ -7,6 +7,7 @@ const { DAY, weekStart, name } = require("./_week.js");
 const { topTen } = require("./_chart.js");
 const tooMany = require("./_limit.js");
 const { redis } = require("./_redis.js");
+const devices = require("./_devices.js");
 
 const FIRST = /^[\p{L}\p{M}][\p{L}\p{M}'\u2019. -]{0,19}$/u;
 const GROUP = /^[\p{L}\p{N}\p{Extended_Pictographic}][\p{L}\p{M}\p{N}\p{Extended_Pictographic}\u200d\ufe0f '\u2019&.,!?-]{0,29}$/u;
@@ -136,20 +137,32 @@ const JOBS = {
     await redis([["SET", "nxtup:move:" + code, voter, "EX", "600"]]);
     return { code };
   },
-  async use({ code }, me, req) {
+  async use(body, me, req) {
+    const { code } = body;
     if (await tooMany(req, "codes", 30)) refuse("Too many tries. Wait an hour.", 429);
     const typed = String(code).toUpperCase().replace(/[^A-Z0-9]/g, "");
     const [voter] = typed.length === 8 ? await redis([["GETDEL", "nxtup:move:" + typed]]) : [];
     if (!voter) refuse("That code did not work. Get a new one on your other device.");
-    const them = scramble(voter), { rows } = await db().query("select song from nxtup.votes where voter = $1 and week = $2", [them, thisWeek()]);
-    return { ...await mine(them), voter, voted: rows.map(r => r.song), week: thisWeek(), fan: !!await one("select 1 from nxtup.fans where voter = $1", [them]) };
+    const them = scramble(voter);
+    await devices.remember(them, body.device, body.about);
+    const { rows } = await db().query("select song from nxtup.votes where voter = $1 and week = $2", [them, thisWeek()]);
+    return { ...await mine(them), voter, voted: rows.map(r => r.song), week: thisWeek(), devices: await devices.list(them, body.device), fan: !!await one("select 1 from nxtup.fans where voter = $1", [them]) };
   },
   // Only people with a battle's link can see a picture, so only they can report it. It goes at once, for everyone.
   async report({ id }, me) {
     const b = await find(id), other = b?.a === me ? b.b : b && (b.b === me || !b.b) ? b.a : null;
     if (other) await db().query("update nxtup.photos set jpeg = null, reported_at = now() where voter = $1", [other]);
   },
+  // Signs one device out. The profile and its votes stay, and a new code brings the device back.
+  async disconnect({ id, device }, me) {
+    const all = await devices.list(me, device), one = all.find(d => d.id === id);
+    if (!one) refuse("That device has already gone.", 404);
+    if (all.length < 2) refuse("This is your only device. Without it you could not get back in.");
+    await devices.disconnect(me, id);
+    return one.here ? { out: true } : {};
+  },
   async forget(_, me) {
+    await db().query("delete from nxtup.devices where voter = $1", [me]);
     await db().query("delete from nxtup.photos where voter = $1 and reported_at is null", [me]);
     await db().query("update nxtup.photos set jpeg = null where voter = $1", [me]);
     await db().query("delete from nxtup.battles where a = $1 or b = $1", [me]);
@@ -170,8 +183,12 @@ module.exports = async (req, res) => {
     // A whole hall of students can share one connection, so this only stops a flood.
     if (!reading && await tooMany(req, "social", 300)) refuse("Too many tries. Wait an hour.", 429);
     await ready();
-    const me = scramble(body.voter), extra = await job(body, me, req);
-    res.status(200).json({ ...await mine(me), ...extra });
+    if (await devices.isOut(body.device)) return res.status(200).json({ out: true });
+    const me = scramble(body.voter);
+    if (body.about && body.do !== "use") await devices.remember(me, body.device, body.about);
+    const extra = await job(body, me, req);
+    const known = body.about && !extra?.out && body.do !== "forget" ? { devices: await devices.list(me, body.device) } : {};
+    res.status(200).json({ ...await mine(me), ...known, ...extra });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
     console.error("Social failed:", e.code || e.name, e.message);

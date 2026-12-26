@@ -3,6 +3,7 @@
 const { gzipSync, gunzipSync } = require("zlib");
 const { db, ready, dump } = require("./_db.js");
 const { redis } = require("./_redis.js");
+const { tidy } = require("./_devices.js");
 const { checkPictures } = require("./spotlight.js");
 
 module.exports = async (req, res) => {
@@ -16,6 +17,7 @@ module.exports = async (req, res) => {
     await db().query("delete from nxtup.battles where created_at < now() - (case when b is null then interval '14 days' else interval '60 days' end)");
     await db().query(`delete from nxtup.crews c where kind = 'chat' and created_at < now() - interval '1 day'
       and not exists (select from nxtup.members where crew = c.id)`);
+    await tidy();
     const region = (process.env.POSTGRES_URL.match(/\b[a-z]{2}-[a-z]+-\d\b/) || ["unknown"])[0];
     // Anyone can open this address, so it saves at most once every five minutes and never shows what is inside.
     const [fresh] = await redis([["SET", "nxtup:backup:pause", "1", "NX", "EX", "300"]]);

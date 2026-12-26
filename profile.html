@@ -49,11 +49,40 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .code{margin:12px 0 0;font-size:34px;font-weight:900;letter-spacing:.06em}
 .code:empty,.me .cardacts:not(:has(>:not([hidden]))){display:none}
 .me[aria-busy=true]{opacity:.6}
+/* A quiet link, and the panel it opens: up from the bottom on a phone, in from the right on a computer. */
+.devs{margin:12px 0 -8px}
+.devs button{min-height:36px;padding:0;border:0;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+@media(hover:hover){.devs button:hover{background:none!important;text-decoration-thickness:2px}}
+#panel{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--w);color:var(--k);overflow:hidden;transform:translateX(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1),display .26s allow-discrete,overlay .26s allow-discrete}
+#panel[open]{display:flex;flex-direction:column;transform:none}
+@starting-style{#panel[open]{transform:translateX(100%)}}
+#panel::backdrop{background:rgb(21 18 12/.55)}
+html:has(#panel[open]){overflow:hidden}
+.ptop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 20px 12px}
+#ptitle:focus{outline:0}
+#shut{width:44px;height:44px;margin-right:-10px;padding:0;border-color:transparent}
+.pbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(24px + env(safe-area-inset-bottom))}
+.pbody .liked{margin-top:0}
+.devices{list-style:none;margin:0;padding:0}
+.devices li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:4px 14px;padding:14px 0}
+.devices li+li{border-top:1px solid rgb(21 18 12/.18)}
+.devices b{display:block;font-size:17px;font-weight:800}
+.devices small{font-size:14px}
+.devices .sure{grid-column:2/-1;margin:4px 0 0;font-size:14px}
+.devices .both{grid-column:2/-1;display:flex;gap:8px;margin-top:4px}
+#panel .wrong{font-weight:700;font-size:15px}
+@media(max-width:700px){
+  #panel{inset:auto 0 0;width:100vw;height:auto;max-height:86dvh;border-radius:16px 16px 0 0;transform:translateY(100%)}
+  @starting-style{#panel[open]{transform:translateY(100%)}}
+  .ptop{position:relative;padding-top:24px;touch-action:none}
+  .ptop::before{content:"";position:absolute;top:9px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgb(21 18 12/.25)}
+}
+@media(prefers-reduced-motion:reduce){#panel{transition:none}}
 @media(max-width:480px){.me .card1{align-items:flex-start;gap:14px}.me .mug{width:96px;height:96px;font-size:44px}}
 </style>
 </head>
 <body data-page="home">
-<svg hidden><symbol id="i-keep" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.4a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/></symbol></svg>
+<svg hidden><symbol id="i-keep" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.4a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/></symbol><symbol id="i-shut" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></symbol><symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="1.6"/><path d="M8 20h8"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/></symbol></svg>
 <main class="me">
   <header><a class="logo" href="./"><img src="logo-black.svg" alt="Nxxtup" width="409.1" height="100"></a></header>
   <p id="wait" role="status">Loading</p>
@@ -82,10 +111,15 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
       <form id="use" novalidate hidden><label>Code<input id="typed" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></label><button class="main" type="submit">Use it</button></form>
       <p id="swap" class="small" hidden>This replaces the profile on this device.</p>
       <p id="wrong2" class="wrong" role="alert" hidden></p>
+      <p class="devs" id="devs" hidden><button id="mine" type="button" aria-haspopup="dialog"></button></p>
     </section>
     <p class="small"><a href="privacy.html" style="color:inherit">Privacy, or remove your details</a></p>
   </div>
 </main>
+<dialog id="panel" aria-labelledby="ptitle">
+  <div class="ptop" id="ptop"><h2 id="ptitle" tabindex="-1"></h2><button id="shut" type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-shut"/></svg></button></div>
+  <div class="pbody" id="pbody"></div>
+</dialog>
 <script src="videos.js"></script>
 <script>
 "use strict";
@@ -98,16 +132,19 @@ if (!voter) {
   voter = hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-"); set("voter", voter);
 }
 const song = id => window.CHANNEL.find(v => v.id === id);
-let me = null, editing = false, all = false, busy = false;
+let me = null, editing = false, busy = false, devices = [];
 
 async function call(job, body = {}) {
   let res, answer;
   try {
-    res = await fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, do: job, voter }) });
+    res = await fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, do: job, voter, ...thisDevice(["use", "move", "profile"].includes(job) ? "join" : true) }) });
     answer = await res.json();
   } catch { throw new Error("That did not work. Try again."); }
   if (!res.ok) throw new Error(answer.error);
-  me = answer; return answer;
+  if (answer.out) { signOut(); throw new Error("This device was disconnected."); }
+  if (job === "use" || job === "move") set("linked", true);
+  me = answer; if (answer.devices) devices = answer.devices;
+  return answer;
 }
 // One tap at a time. What went wrong shows beside what was tapped.
 async function run(act, says = "wrong") {
@@ -115,6 +152,12 @@ async function run(act, says = "wrong") {
   busy = true; $("wrong").hidden = $("wrong2").hidden = true; document.querySelector(".me").setAttribute("aria-busy", "true");
   try { await act(); draw(); } catch (e) { $(says).textContent = e.message; $(says).hidden = false; }
   busy = false; document.querySelector(".me").removeAttribute("aria-busy");
+}
+function likedRow(v) {
+  const li = document.createElement("li"), a = document.createElement("a"), words = document.createElement("span");
+  a.href = "./?v=" + v.id; a.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-keep"/></svg>';
+  words.append(Object.assign(document.createElement("b"), { textContent: v.title }), Object.assign(document.createElement("span"), { textContent: v.artist }));
+  a.prepend(words); li.append(a); return li;
 }
 function draw() {
   const typing = editing || !me.name;
@@ -127,20 +170,17 @@ function draw() {
   $("photo").classList.toggle("can", !!me.name); $("file").disabled = !me.name;
   $("file").setAttribute("aria-label", me.photo ? "Change picture" : "Add a picture"); $("photo").title = me.name ? $("file").getAttribute("aria-label") : "";
   const likes = me.likes.map(song).filter(Boolean);
-  $("none").hidden = likes.length; $("more").hidden = all || likes.length <= 10;
-  $("liked").replaceChildren(...likes.slice(0, all ? 100 : 10).map(v => {
-    const li = document.createElement("li"), a = document.createElement("a"), words = document.createElement("span");
-    a.href = "./?v=" + v.id; a.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-keep"/></svg>';
-    words.append(Object.assign(document.createElement("b"), { textContent: v.title }), Object.assign(document.createElement("span"), { textContent: v.artist }));
-    a.prepend(words); li.append(a); return li;
-  }));
+  $("none").hidden = likes.length; $("more").hidden = likes.length <= 5; $("more").textContent = `Show all ${likes.length}`;
+  $("liked").replaceChildren(...likes.slice(0, 5).map(likedRow));
+  $("devs").hidden = !devices.length; $("mine").textContent = `Connected devices (${devices.length})`;
+  if ($("panel").open) fill();
   const called = me.called.map(c => song(c.song)).filter(Boolean);
   $("called").hidden = !called.length;
   if (called.length) $("song").textContent = `${called.slice(0, 3).map(v => v.title).join(", ")}, before the Top 10`;
 }
 $("form").addEventListener("submit", e => { e.preventDefault(); run(async () => { await call("profile", { name: $("first").value }); set("name", me.name); editing = false; }); });
 $("edit").addEventListener("click", () => { editing = true; $("first").value = me.name; draw(); $("first").focus(); });
-$("more").addEventListener("click", () => { all = true; draw(); });
+$("more").addEventListener("click", () => openPanel("songs"));
 // The picture is cut to a small square here. That also drops anything hidden in the file, such as where it was taken.
 $("file").addEventListener("change", e => {
   const file = e.target.files[0]; e.target.value = "";
@@ -166,6 +206,61 @@ $("photo").addEventListener("click", e => {
 });
 $("new").addEventListener("click", () => { menu(false); choosing = true; $("file").click(); choosing = false; });
 $("off").addEventListener("click", () => { menu(false, true); run(() => call("profile", { photo: null })); });
+// ---- The panel. One place for anything too long for the page.
+let showing = "", sure = "", failed = "";
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls || "" });
+const tap = (text, act, cls) => { const b = el("button", text, cls); b.type = "button"; b.addEventListener("click", act); return b; };
+function when(d) {
+  const day = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(t), then = new Date(d);
+  return day(then) === day(new Date()) ? "Used today" : day(then) === day(new Date(Date.now() - 864e5)) ? "Used yesterday"
+    : "Used " + then.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });
+}
+function device(d) {
+  const li = el("li"), words = el("div");
+  li.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-${/phone|iPad|tablet/i.test(d.kind) ? "phone" : "screen"}"/></svg>`;
+  words.append(el("b", `${d.kind}, ${d.way === "App" ? "home screen app" : d.way}`), el("small", d.here ? "This device" : when(d.seen)));
+  li.append(words);
+  if (sure === d.id) {
+    const both = el("div", "", "both");
+    both.append(tap("Disconnect", () => drop(d.id), "main"), tap("Keep", () => { sure = ""; fill(d.id); }));
+    li.append(el("p", d.here ? "You will be signed out here. Your profile and votes stay on your other devices." : "It will need a new code to come back. Your profile and votes stay.", "sure"), both);
+  } else if (devices.length > 1) {
+    const b = tap("Disconnect", () => { sure = d.id; failed = ""; fill(d.id); });
+    b.setAttribute("aria-label", `Disconnect ${d.kind}, ${d.way}`); li.append(b);
+  }
+  li.dataset.id = d.id; return li;
+}
+async function drop(id) {
+  if (busy) return;
+  busy = true; $("panel").setAttribute("aria-busy", "true"); failed = "";
+  try { await call("disconnect", { id }); sure = ""; } catch (e) { failed = e.message; }
+  busy = false; $("panel").removeAttribute("aria-busy"); draw(); $("ptitle").focus();
+}
+// `at` is the device whose buttons just changed, so the keyboard stays there.
+function fill(at) {
+  const songs = showing === "songs", list = el("ol", "", songs ? "liked" : "devices");
+  $("ptitle").textContent = songs ? "Songs you like" : "Connected devices";
+  list.append(...(songs ? me.likes.map(song).filter(Boolean).map(likedRow) : devices.map(device)));
+  const wrong = el("p", failed, "wrong"); wrong.setAttribute("role", "alert");
+  $("pbody").replaceChildren(list, ...(failed ? [wrong] : []));
+  if (at) list.querySelector(`[data-id="${at}"] button`)?.focus();
+}
+function openPanel(what) { showing = what; sure = failed = ""; fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; $("panel").showModal(); $("ptitle").focus(); }
+$("mine").addEventListener("click", () => openPanel("devices"));
+$("shut").addEventListener("click", () => $("panel").close());
+$("panel").addEventListener("click", e => { if (e.target === $("panel")) $("panel").close(); }); // the dark part around it
+// On a phone it can be pulled down to close.
+let from = null;
+$("ptop").addEventListener("pointerdown", e => { if (innerWidth <= 700 && !e.target.closest("button")) { from = e.clientY; $("ptop").setPointerCapture(e.pointerId); $("panel").style.transition = "none"; } });
+$("ptop").addEventListener("pointermove", e => { if (from !== null) $("panel").style.transform = `translateY(${Math.max(0, e.clientY - from)}px)`; });
+const letGo = e => {
+  if (from === null) return;
+  const far = e.type === "pointerup" && e.clientY - from > 90;
+  from = null; $("panel").style.transition = ""; $("panel").offsetWidth; $("panel").style.transform = "";
+  if (far) $("panel").close();
+};
+$("ptop").addEventListener("pointerup", letGo); $("ptop").addEventListener("pointercancel", letGo);
+
 document.addEventListener("click", e => { if (!e.target.closest("#menu, #photo")) menu(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("menu").hidden) menu(false, true); });
 $("get").addEventListener("click", () => run(async () => {
