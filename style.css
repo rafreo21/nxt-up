@@ -10,6 +10,7 @@ a{color:inherit}
 /* ---- Start screen: all black, and the whole of it is the button */
 body{background:var(--k)}
 #app{background:var(--y)}
+body.open{background:var(--y)}
 body.open #gate{display:none}
 /* The yellow page fills the window, so the footer is only ever a slim strip at the bottom. */
 body.open #app{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
@@ -89,10 +90,11 @@ body:not(.on) :is(.acts,.said){visibility:hidden}
 .places svg{width:17px;height:17px;fill:currentColor}
 .places svg.ic{fill:none}
 .acts{flex-wrap:wrap}
-/* The email step sits under the vote card, and is easy to pass by. */
+/* The question before a first vote. */
 .card{flex-wrap:wrap}
-.card>.join,.card>.joined{flex:none;width:100%;border-top:2px solid var(--k);padding-top:14px}
-.card>.joined{margin:0;padding-top:10px;border-top-width:1px;font-size:14px}
+.card>.join{flex:none;width:100%;text-align:left}
+.card>.joined{flex:none;width:100%;margin:0;padding-top:10px;border-top:1px solid var(--k);font-size:14px}
+#joinTitle:focus{outline:0}
 .join h3{margin:0 0 4px;font-size:20px;font-weight:850;line-height:1.2}
 .join p{padding:0;font-size:15px}
 .fields{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
@@ -386,3 +388,7 @@ div.called img{flex:none;width:132px;height:132px;margin:-8px}
 .social .report{min-height:40px;padding:6px 8px;border-color:transparent;background:none;font-size:14px;font-weight:400;text-decoration:underline}
 .theirs .report{margin-left:-8px}
 @media(max-width:350px){.total{font-size:18px}}
+/* Opened from a phone's home screen there are no browser bars, so keep clear of the notch and the home bar. */
+#gate,body.open #app,.paper,body:has(>.me){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.open #app{padding-bottom:0}
+#app>footer{width:auto;margin-inline:calc(env(safe-area-inset-left)*-1) calc(env(safe-area-inset-right)*-1);padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-inline:calc(max(20px,50% - 620px) + env(safe-area-inset-left)) calc(max(20px,50% - 620px) + env(safe-area-inset-right))}

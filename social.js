@@ -226,6 +226,7 @@
   // Called when the Top 10 opens and after each vote. It never redraws while someone is filling a form in.
   let looked = false;
   async function refresh() {
+    first ||= store.get("name", ""); // added since, with a first vote
     if (busy) return;
     try {
       if (!looked) {

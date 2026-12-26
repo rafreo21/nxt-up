@@ -2,13 +2,17 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7b500">
 <meta name="robots" content="noindex,nofollow">
 <script src="move.js"></script>
 <title>Privacy | Nxxtup</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nxxtup">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -22,7 +26,7 @@
   <h2>What we keep</h2>
   <p><b>Switch on:</b> the day of your last visit, in a cookie in your browser. It adds one to our totals, so we know if fans come back. We keep only the totals. <a href="#count">Say no</a></p>
   <p><b>Watch or vote:</b> a random code in your browser, and a scrambled copy of it beside your votes and Spotlight pick. It does not tell us who you are.</p>
-  <p><b>Ask for emails:</b> your first name, your email address, the day you said yes and your votes. We only email you because you ticked the box.</p>
+  <p><b>Add your name and email:</b> your first name, your email address, the day you said yes and your votes. We ask before you vote, and you can skip it. We only email you because you ticked the box.</p>
   <p><b>Battle a friend:</b> your first name, your three songs and who you played. We keep these so the battle you chose can work.</p>
   <p><b>Add a picture:</b> a small square copy of it. We drop anything hidden in the file, such as where it was taken.</p>
   <p><b>Join a crew:</b> which crew you are in, so your votes count for it.</p>
@@ -38,7 +42,7 @@
   <p>In a database in London, run by Supabase. Vercel runs the website and Upstash holds a backup. Some of them may handle details outside the UK. We will name the company that sends the emails here before we send any.</p>
 
   <h2>How long</h2>
-  <p>Battles: two months, or two weeks if nobody takes them. Backups: 30 days, never with pictures. The cookie with your last visit: 60 days. Our totals have nobody in them, so we keep them. The rest stays until you remove it or ask us to.</p>
+  <p>Battles: two months, or two weeks if nobody takes them. Backups: 30 days, never with pictures. The cookie with your last visit: 60 days. A second cookie, a week, only if you voted or signed up: it lets the home screen app know you. Our totals have nobody in them, so we keep them. The rest stays until you remove it or ask us to.</p>
 
   <h2 id="count">Counting visits</h2>
   <p id="counted" role="status">We count visits to make Nxxtup better. You can say no, and everything still works.</p>
@@ -82,7 +86,7 @@ document.getElementById("remove").addEventListener("click", async e => {
     const send = async (to, body) => { const res = await fetch("api/" + to, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!res.ok) throw 0; };
     if (stop) await send("fans", { stop });
     if (voter) { await send("fans", { remove: true, voter }); await send("social", { do: "forget", voter }); }
-    try { localStorage.removeItem("nxtup.fan"); localStorage.removeItem("nxtup.name"); localStorage.setItem("nxtup.notnow", Date.now()); } catch {}
+    try { localStorage.removeItem("nxtup.fan"); localStorage.removeItem("nxtup.name"); localStorage.removeItem("nxtup.arrived"); localStorage.setItem("nxtup.notnow", Date.now()); window.carry?.(); } catch {}
     say.textContent = "Done. Your details are removed, and you will get no emails. Backup copies go within 30 days.";
   } catch { say.textContent = "That did not work. Try again, or write to us."; b.disabled = false; }
 });

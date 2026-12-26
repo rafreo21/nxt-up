@@ -8,7 +8,7 @@ const quiet = params.has("quiet"); // starts muted, for desk testing
 // ---- Saved in this browser only
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("nxtup." + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("nxtup." + k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem("nxtup." + k, JSON.stringify(v)); window.carry?.(); } catch {} },
   drop(k) { try { localStorage.removeItem("nxtup." + k); } catch {} }
 };
 const votes = store.get("votes", {});
@@ -67,6 +67,7 @@ function openChannel() {
   if (document.body.classList.contains("open")) return;
   document.body.classList.remove("warming");
   document.body.classList.add("open");
+  document.querySelector('meta[name="theme-color"]').content = "#f7b500"; // the phone's own bar matches the page
   document.querySelector("meta[name=theme-color]").content = "#f7b500";
   scrollTo(0, 0);
   $("where").focus({ preventScroll: true });
@@ -76,6 +77,7 @@ function openChannel() {
 function setPage(to, how) {
   if (to === page) return;
   page = document.body.dataset.page = to;
+  if (asking) stopAsking();
   $("where").textContent = to === "home" ? "Pick a show" : SHOWS[to]?.name || "Nonstop";
   $("said").textContent = "";
   if (how) history[how + "State"]({ page: to }, "", to === "home" ? location.pathname + location.search : "#" + to);
@@ -103,6 +105,7 @@ function notice(text) {
 }
 
 function draw() {
+  const field = asking && typing();
   $("title").textContent = current.title; $("artist").textContent = current.artist;
   const tag = show?.tag?.(current);
   $("show").textContent = tag || ""; $("show").hidden = !tag;
@@ -121,7 +124,7 @@ function draw() {
   $("keep").setAttribute("aria-pressed", vote === "keep");
   $("drop").setAttribute("aria-pressed", vote === "drop");
   $("keepLabel").textContent = vote === "keep" ? "Voted" : "Vote";
-  drawQueue(); drawMine();
+  drawQueue(); drawMine(); placeAsk(field);
   document.querySelectorAll("[data-show]").forEach(b => {
     b.disabled = !ready;
   });
@@ -183,10 +186,12 @@ function heart(v) {
 }
 function drawTen() {
   hideCard(); // it may be sitting in the list that is about to be redrawn
+  const field = asking && typing();
   $("ten").replaceChildren(...TEN.map((v, i) => {
     const li = Object.assign(document.createElement("li"), { className: "track" });
     li.append(songButton(v, { from: countdown, rank: i + 1 }), heart(v)); return li;
   }));
+  placeAsk(field);
 }
 function drawShows() {
   drawTen();
@@ -464,6 +469,11 @@ async function loadVotes() {
   if ((inOrder.join() !== before || TEN.map(v => v.id).join() !== ranking().slice(0, 10).join()) && !$("ten").contains($("card"))) rankSongs();
   draw();
 }
+// Links to our own pages stay inside the app, where there are no tabs.
+if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) document.querySelectorAll('a[target="_blank"][href^="privacy"]').forEach(a => a.removeAttribute("target"));
+// Just added to a home screen: the code came across in a cookie (move.js), the name has to be asked for.
+if (store.get("arrived", false)) fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "me", voter }) })
+  .then(r => r.ok ? r.json() : Promise.reject()).then(me => { if (me.name && !store.get("name", "")) store.set("name", me.name); store.drop("arrived"); }).catch(() => {});
 // Another tab voted, picked an artist or moved in a profile.
 function readAgain() {
   const saved = store.get("votes", {});
@@ -517,6 +527,8 @@ function slide(redraw) {
   }
 }
 async function setVote(v, kind, row) {
+  if (kind === "keep" && askFirst(v, row)) return;
+  if (asking) stopAsking();
   const before = votes[v.id], on = kind === "keep", inChart = row?.closest(".charted");
   if (kind) votes[v.id] = kind; else delete votes[v.id];
   store.set("votes", votes); draw(); hideCard();
@@ -529,6 +541,7 @@ async function setVote(v, kind, row) {
     if (newest) {
       rankSongs(); draw();
       if (on && (v === current || inChart)) showCard(v, row && document.querySelector(`#ten .row[data-id="${v.id}"]`)?.parentElement);
+      else if (welcome) { $("said").textContent = welcome; welcome = ""; }
       if (page === "countdown") window.social?.refresh();
     }
   } catch {
@@ -578,7 +591,8 @@ async function showCard(v, row) {
   $("cardRank").textContent = inTen ? `Now No.\u00a0${place}` : "Not in the Top 10 yet";
   $("art").alt = `Picture that says: I voted for ${v.title} by ${v.artist}`;
   $("card").querySelector(".places")?.remove();
-  hideCard(); askToJoin(v);
+  hideCard();
+  $("joined").textContent = welcome; $("joined").hidden = !welcome; welcome = "";
   (row?.isConnected ? row : $("after")).append($("card"));
   await paintVote(v, inTen ? place : 0);
   $("art").src = canvas.toDataURL();
@@ -685,14 +699,42 @@ $("cardLink").addEventListener("click", async () => {
 });
 $("cardClose").addEventListener("click", hideCard);
 
-// ---- Emails: offered after a vote, never at the door. "No thanks" rests it for 30 days.
-function askToJoin(v) {
-  const resting = Date.now() - store.get("notnow", 0) < 30 * 864e5;
-  $("join").hidden = !sharing || store.get("fan", false) || resting; $("joined").hidden = true;
-  $("joinTitle").textContent = `Know when ${v.title} climbs?`;
+// ---- Name and email: asked before a vote, never at the door, until this fan has added them. Skipping
+// always votes, because agreeing to emails has to be a free choice. It rests the question for a week.
+const askBox = $("ask"); // kept here, because a redraw can lift it off the page for a moment
+let asking = null, asked = false, welcome = "";
+const typing = () => askBox.contains(document.activeElement) ? document.activeElement : null;
+function askFirst(v, row) {
+  if (!sharing || asked || store.get("fan", false) || Date.now() - store.get("notnow", 0) < 7 * 864e5) return false;
+  if (asking?.v === v) { stopAsking(); return true; } // a second tap on the same heart changes your mind
+  hideCard();
+  asking = { v, list: row?.parentElement };
+  $("joinTitle").textContent = `Vote for ${v.title}`;
+  $("joinName").value ||= store.get("name", "");
+  $("joinError").textContent = "";
+  askBox.hidden = false; placeAsk();
+  $("joinTitle").focus({ preventScroll: true });
+  askBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  return true;
 }
+const askedRow = () => asking.list?.querySelector(`.row[data-id="${asking.v.id}"]`)?.parentElement;
+// The lists redraw when a song ends. The question stays with its song, or moves under the video if that song has left.
+function placeAsk(field) {
+  if (!asking) return;
+  const place = askedRow() || $("after");
+  if (askBox.parentElement !== place || !askBox.isConnected) place.append(askBox);
+  if (field && field !== document.activeElement) field.focus({ preventScroll: true });
+}
+function stopAsking() { asking = null; askBox.hidden = true; $("after").prepend(askBox); }
+function voteNow() {
+  const { v } = asking, row = askedRow();
+  asked = true; stopAsking();
+  (row?.querySelector(".heart") || $("keep")).focus({ preventScroll: true });
+  setVote(v, "keep", row);
+}
+askBox.addEventListener("keydown", e => { if (e.key === "Escape") stopAsking(); });
 const sendFan = body => fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, ...body }) });
-$("joinSkip").addEventListener("click", () => { store.set("notnow", Date.now()); $("join").hidden = true; $("cardClose").focus(); });
+$("joinSkip").addEventListener("click", () => { store.set("notnow", Date.now()); voteNow(); });
 $("join").addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("joinName").value.trim(), email = $("joinEmail"), go = $("join").querySelector("[type=submit]");
@@ -702,9 +744,9 @@ $("join").addEventListener("submit", async e => {
     if (wrong?.[0]) $(wrong[0]).focus();
     return !!wrong;
   };
-  if (go.disabled || say(!name ? ["joinName", "Add your first name."]
+  if (go.disabled || say(!name ? ["joinName", "Add your first name, or skip."]
     : !email.value.trim() || !email.checkValidity() ? ["joinEmail", "Check your email address. It should look like name@example.com."]
-    : !$("joinYes").checked ? ["joinYes", "Tick the box if you want the emails, or choose No thanks."] : null)) return;
+    : !$("joinYes").checked ? ["joinYes", "Tick the box if you want the emails, or skip."] : null)) return;
   go.disabled = true;
   try {
     const res = await sendFan({ name, email: email.value.trim(), yes: true });
@@ -713,9 +755,14 @@ $("join").addEventListener("submit", async e => {
       return say([{ name: "joinName", email: "joinEmail", yes: "joinYes" }[field], error || "That did not go through. Try again."]);
     }
     store.set("fan", true);
-    $("join").reset(); $("join").hidden = true;
-    $("joined").textContent = `You're in, ${name}. Emails start soon.`;
-    $("joined").hidden = false;
+    $("join").reset();
+    // The same name is used on their page and in battles, so they never type it twice.
+    if (!store.get("name", "")) {
+      const first = name.slice(0, 20).trim(); store.set("name", first);
+      fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "profile", name: first, voter }) }).catch(() => {});
+    }
+    welcome = `You're in, ${name}. Emails start soon.`;
+    if (asking) voteNow();
   } catch { say([null, "That did not go through. Try again."]); } finally { go.disabled = false; }
 });
 
