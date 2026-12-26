@@ -115,6 +115,12 @@ const STEPS = [
       back int not null default 0
     )`);
     await run("alter table nxtup.visits enable row level security");
+  },
+  async run => {
+    // One leftover vote, almost certainly from a test of shared links. Raf asked for it to go on 26 December 2026.
+    const { rowCount } = await run(`delete from nxtup.votes where week = '2026-12-21' and song = '4u5QGca30BM'
+      and created_at >= '2026-12-25T18:47:05Z' and created_at < '2026-12-25T18:47:06Z'`);
+    if (rowCount > 1) throw new Error("More than one vote matched, so none was removed");
   }
 ];
 
