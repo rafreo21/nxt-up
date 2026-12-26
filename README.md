@@ -38,7 +38,7 @@ There is no build step. `npm install` fetches the one package the server code us
 
 ## The name
 
-It was called Nxt Up until 26 December 2026. The repository and the saved names inside the code (`nxtup`) still say so on purpose, because changing them would lose what fans have saved.
+It was called Nxt Up until 26 December 2026. The saved names inside the code (`nxtup`) still say so on purpose, because changing them would lose what fans have saved.
 
 ## Hosting
 
