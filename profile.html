@@ -25,6 +25,11 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .avatar.can:focus-within{outline:3px solid var(--k);outline-offset:3px}
 .pen{position:absolute;right:0;bottom:0;display:none;place-items:center;width:38px;height:38px;border:3px solid var(--w);border-radius:50%;background:var(--k);color:var(--w)}
 .can .pen{display:grid}
+/* With a picture there, the pen offers a new one or taking it down. */
+.card1{position:relative}
+.menu{position:absolute;z-index:2;left:0;top:calc(100% + 8px);width:168px;padding:6px;border:1.5px solid var(--k);border-radius:8px;background:var(--w)}
+.menu button{display:block;width:100%;min-height:44px;border:0;background:none;text-align:left}
+@media(hover:hover){.menu button:hover{background:var(--y);color:var(--k)}}
 @media(hover:hover){.avatar.can:hover .pen{background:var(--y);color:var(--k)}}
 .me input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .me .small{margin:14px 0 0;font-size:14px}
@@ -49,10 +54,11 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
     <section>
       <div class="card1">
         <label class="avatar" id="photo"><span class="mug" id="pic"></span><span class="pen"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><input id="file" type="file" accept="image/*"></label>
+        <div class="menu" id="menu" hidden><button id="new" type="button">New picture</button><button id="off" type="button">Remove</button></div>
         <div>
           <h1 id="name">You</h1>
           <p id="crew" hidden></p>
-          <div class="cardacts" id="acts"><button id="edit" type="button">Edit name</button><button id="off" type="button">Remove picture</button></div>
+          <div class="cardacts" id="acts"><button id="edit" type="button">Edit name</button></div>
         </div>
       </div>
       <form id="form" novalidate><label>First name<input id="first" name="given-name" autocomplete="given-name" maxlength="20"></label><button class="main" type="submit">Save</button></form>
@@ -109,7 +115,7 @@ function draw() {
   $("name").textContent = me.name || "You";
   $("pic").replaceChildren(me.photo ? Object.assign(new Image(), { src: me.photo, alt: "" }) : [...(me.name || "?")][0].toUpperCase());
   $("crew").hidden = !me.crew; if (me.crew) $("crew").textContent = `${me.crew.name}, backing ${me.crew.artist}`;
-  $("form").hidden = !typing; $("acts").hidden = typing; $("off").hidden = !me.photo;
+  $("form").hidden = !typing; $("acts").hidden = typing;
   // A picture needs a name first, so the pen waits for one.
   $("photo").classList.toggle("can", !!me.name); $("file").disabled = !me.name;
   $("file").setAttribute("aria-label", me.photo ? "Change picture" : "Add a picture"); $("photo").title = me.name ? $("file").getAttribute("aria-label") : "";
@@ -145,7 +151,16 @@ $("file").addEventListener("change", e => {
     await call("profile", { photo });
   });
 });
-$("off").addEventListener("click", () => run(() => call("profile", { photo: null })));
+const menu = (open, back) => { $("menu").hidden = !open; if (open && back) $("new").focus({ preventScroll: true }); else if (!open && back) $("file").focus({ preventScroll: true }); };
+let choosing = false;
+$("photo").addEventListener("click", e => {
+  if (!me.photo || choosing) return;
+  e.preventDefault(); menu($("menu").hidden, !e.detail); // from the keyboard, move into the choice
+});
+$("new").addEventListener("click", () => { menu(false); choosing = true; $("file").click(); choosing = false; });
+$("off").addEventListener("click", () => { menu(false, true); run(() => call("profile", { photo: null })); });
+document.addEventListener("click", e => { if (!e.target.closest("#menu, #photo")) menu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("menu").hidden) menu(false, true); });
 $("get").addEventListener("click", () => run(async () => {
   const { code } = await call("move");
   $("code").textContent = code.slice(0, 4) + " " + code.slice(4); $("how").hidden = false; $("use").hidden = $("swap").hidden = true;
