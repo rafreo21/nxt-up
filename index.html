@@ -30,7 +30,7 @@
 </head>
 <body data-page="home">
 <svg hidden>
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.5v17L20.5 12z" fill="currentColor"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.5v17L20.5 12z" fill="currentColor"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 4v16l12-8zM17 4h3.5v16H17z" fill="currentColor"/></symbol>
   <symbol id="i-keep" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.4a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
@@ -193,9 +193,17 @@
   <p>Test version. <a href="privacy.html">Our privacy page</a></p>
 </footer>
 </div>
+<!-- Songs for a battle. It sits beside or below the video, never over it. -->
+<div id="veil" hidden></div>
+<dialog id="panel" class="apart" aria-labelledby="ptitle">
+  <div class="ptop" id="ptop"><div class="whose" id="whose"></div><button id="shut" type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></button></div>
+  <div class="pbody" id="pbody"></div>
+  <div class="pfoot" id="pfoot"></div>
+</dialog>
 <script src="videos.js"></script>
 <script src="places.js"></script>
 <script src="app.js"></script>
+<script src="sheet.js"></script>
 <script src="social.js"></script>
 </body>
 </html>

@@ -51,29 +51,49 @@
   const link = (kind, id) => `${location.origin}/${kind}/${id}`;
 
   // ---- Battles
-  let picking = "", chosen = [], first = store.get("name", ""), many = 15, open = null, invite = null;
-  const pool = () => [...new Set([...ranking().map(byId), ...ALL])];
-  function picker(label, act, seen) {
-    const grid = make("div", "pick3"), note = p("", "chartnote"), go = button(label, () => drawBattle.after(act), { main: true });
-    const list = [...new Set([...pool().slice(0, many), ...chosen.map(byId)])];
+  let chosen = [], open = null, invite = null;
+  // The songs open in a tall panel. What is picked stays picked when it closes, until the battle is sent.
+  function pickSongs(e, { label, seen, send }) {
+    const known = data.name || store.get("name", "");
+    const list = make("ol", "songs3"), note = p("", ""), wrong = p("", "wrong"), body = $("pbody");
+    const pool = [...new Set([...chosen, ...ranking()].map(byId).filter(Boolean).concat(ALL))];
+    const input = Object.assign(make("input"), { value: known, maxLength: 20, autocomplete: "given-name", name: "given-name" });
+    const ask = fields(field("First name", input)), more = button("More songs", () => { add(); list.children[shown - 15]?.firstChild.focus({ preventScroll: true }); });
+    const go = button(label, async () => {
+      if (busy) return;
+      busy = true; wrong.textContent = ""; $("panel").setAttribute("aria-busy", "true");
+      try {
+        await send(input.value); store.set("name", input.value.trim()); chosen = [];
+        sheet.close(); drawAll(); $("battle").querySelector(".main")?.focus({ preventScroll: true });
+      } catch (e) {
+        wrong.textContent = e.message;
+        if (/first name/i.test(e.message)) { ask.hidden = false; input.focus(); } // only asked for when there isn't one that works
+      }
+      busy = false; $("panel").removeAttribute("aria-busy");
+    }, { main: true });
     const mark = () => {
-      note.textContent = `${chosen.length} of 3`;
-      go.disabled = chosen.length !== 3;
-      for (const b of grid.children) { const on = chosen.includes(b.dataset.id); b.setAttribute("aria-pressed", on); b.disabled = !on && chosen.length === 3; }
+      note.textContent = `${chosen.length} of 3`; go.disabled = chosen.length !== 3;
+      for (const b of list.querySelectorAll("button")) { const on = chosen.includes(b.dataset.id); b.setAttribute("aria-pressed", on); b.disabled = !on && chosen.length === 3; }
     };
-    grid.append(...list.map(v => {
-      const b = make("button"); b.type = "button"; b.dataset.id = v.id;
-      b.append(make("b", "", v.title), make("span", "", v.artist));
-      b.addEventListener("click", () => { chosen = chosen.includes(v.id) ? chosen.filter(x => x !== v.id) : [...chosen, v.id]; mark(); });
-      return b;
-    }));
-    note.setAttribute("role", "status"); mark();
-    const input = Object.assign(make("input"), { value: first, maxLength: 20, autocomplete: "given-name", name: "given-name" });
-    input.addEventListener("input", () => { first = input.value; });
-    const more = many < ALL.length && button("More songs", () => { many += 15; drawBattle(); });
-    const f = fields(field("First name", input)); f.classList.add("one");
-    return [grid, note, more && acts(more), f, p(`${seen} For 13 and over.`, "small"),
-      acts(go, button("Cancel", () => { picking = ""; chosen = []; invite = null; drawBattle(); }))];
+    let shown = 0;
+    function add() {
+      list.append(...pool.slice(shown, shown + 15).map(v => {
+        const li = make("li"), b = make("button"), words = make("span"), dot = make("i");
+        b.type = "button"; b.dataset.id = v.id; dot.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-tick"/></svg>';
+        words.append(make("b", "", v.title), make("span", "", v.artist)); b.append(words, dot); li.append(b);
+        b.addEventListener("click", () => { chosen = chosen.includes(v.id) ? chosen.filter(x => x !== v.id) : [...chosen, v.id]; mark(); });
+        return li;
+      }));
+      shown += 15; more.hidden = shown >= pool.length; mark();
+    }
+    add();
+    const title = Object.assign(make("h2", "", "Pick 3 songs"), { id: "ptitle", tabIndex: -1 }), words = make("div"), foot = make("div");
+    words.append(title); if (known) words.append(p(known));
+    $("whose").replaceChildren(...(known ? [face({ name: known, photo: data.photo })] : []), words);
+    ask.hidden = !!known; more.className = "more3"; note.setAttribute("role", "status"); wrong.setAttribute("role", "alert");
+    body.replaceChildren(ask, list, more); foot.append(note, go);
+    $("pfoot").replaceChildren(wrong, p(`${seen} 13+`, "small"), foot);
+    sheet.open(e.currentTarget); body.scrollTop = 0; title.focus({ preventScroll: true });
   }
   // Someone's picture, or their first letter
   function face(who) {
@@ -115,23 +135,22 @@
     d.append(list); return d;
   }
   const sum = songs => songs.reduce((n, s) => n + s.points, 0);
-  const begin = () => { picking = "new"; chosen = []; drawBattle(); };
+  const begin = e => pickSongs(e, {
+    label: "Get my link", seen: "Your link shows your name and picture. Once a friend plays, you both see the songs you like.",
+    send: async name => { open = (await call("challenge", { name, songs: chosen })).id; }
+  });
   function battleView() {
     if (invite?.state === "invite") {
       const who = invite.friend.name || "A friend";
       const from = make("div", "sender");
       if (invite.friend.photo) from.append(face(invite.friend), report(invite.id, () => { invite.friend.photo = null; }));
-      return [`${who} challenged you`, invite.friend.photo && from, p("Pick 3 songs. Highest in the chart wins."),
-        ...picker("Take the battle", async () => {
-          const { id } = await call("take", { id: invite.id, name: first, songs: chosen });
-          store.set("name", first.trim()); open = id; invite = null; chosen = [];
-        }, `You and ${who} will see each other's name, picture and liked songs.`)];
+      const take = e => pickSongs(e, {
+        label: "Take the battle", seen: `You and ${who} will see each other's name, picture and liked songs.`,
+        send: async name => { open = (await call("take", { id: invite.id, name, songs: chosen })).id; invite = null; }
+      });
+      return [`${who} challenged you`, invite.friend.photo && from, p("3 songs each. Highest in the chart wins."),
+        acts(button("Pick 3 songs", take, { main: true }), button("Not now", () => { invite = null; drawBattle(); }))];
     }
-    if (picking === "new") return ["Pick 3 songs",
-      ...picker("Get my link", async () => {
-        const { id } = await call("challenge", { name: first, songs: chosen });
-        store.set("name", first.trim()); open = id; picking = ""; chosen = [];
-      }, "Your link shows your name and picture. Once a friend plays, you both see the songs you like.")];
     const lost = invite && { taken: "Someone else took that battle.", gone: "That battle has ended." }[invite.state];
     if (!data.battles.length) return ["Beat a friend", lost && p(lost), p("3 songs each. Highest in the chart wins."), acts(button("Pick 3 songs", begin, { main: true }))];
     const b = data.battles.find(b => b.id === open) || data.battles[0], who = b.friend?.name || "Your friend";
@@ -227,7 +246,6 @@
   // Called when the Top 10 opens and after each vote. It never redraws while someone is filling a form in.
   let looked = false;
   async function refresh() {
-    first ||= store.get("name", ""); // added since, with a first vote
     if (busy) return;
     try {
       if (!looked) {
@@ -237,7 +255,7 @@
       if (looked || !(invited.battle || invited.crew)) await call("me");
       looked = true;
     } catch { return; } // the rest of the page works without it
-    if (picking || invite?.state === "invite" || starting) { $("social").hidden = false; if (!$("battle").firstChild) drawAll(); return; }
+    if (starting) { $("social").hidden = false; if (!$("battle").firstChild) drawAll(); return; }
     drawAll();
   }
   document.body.classList.toggle("invited", !!(invited.battle || invited.crew));

@@ -85,6 +85,7 @@ function setPage(to, how) {
   if (to === page) return;
   page = document.body.dataset.page = to;
   if (asking) stopAsking();
+  window.sheet?.close();
   $("where").textContent = to === "home" ? "Pick a show" : SHOWS[to]?.name || "Nonstop";
   $("said").textContent = "";
   if (how) history[how + "State"]({ page: to }, "", to === "home" ? location.pathname + location.search : "#" + to);

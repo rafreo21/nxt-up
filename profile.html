@@ -63,16 +63,6 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .devs{margin:12px 0 -8px}
 .devs button{min-height:36px;padding:0;border:0;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 @media(hover:hover){.devs button:hover{background:none!important;text-decoration-thickness:2px}}
-#panel{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--w);color:var(--k);overflow:hidden;transform:translateX(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1),display .26s allow-discrete,overlay .26s allow-discrete}
-#panel[open]{display:flex;flex-direction:column;transform:none}
-@starting-style{#panel[open]{transform:translateX(100%)}}
-#panel::backdrop{background:rgb(21 18 12/.55)}
-html:has(#panel[open]){overflow:hidden}
-.ptop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 20px 12px}
-#ptitle:focus{outline:0}
-#shut{width:44px;height:44px;margin-right:-10px;padding:0;border-color:transparent}
-.pbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(24px + env(safe-area-inset-bottom))}
-.pbody .liked{margin-top:0}
 .devices{list-style:none;margin:0;padding:0}
 .devices li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:4px 14px;padding:14px 0}
 .devices li+li{border-top:1px solid rgb(21 18 12/.18)}
@@ -80,14 +70,6 @@ html:has(#panel[open]){overflow:hidden}
 .devices small{font-size:14px}
 .devices .sure{grid-column:2/-1;margin:4px 0 0;font-size:14px}
 .devices .both{grid-column:2/-1;display:flex;gap:8px;margin-top:4px}
-#panel .wrong{font-weight:700;font-size:15px}
-@media(max-width:700px){
-  #panel{inset:auto 0 0;width:100vw;height:auto;max-height:86dvh;border-radius:16px 16px 0 0;transform:translateY(100%)}
-  @starting-style{#panel[open]{transform:translateY(100%)}}
-  .ptop{position:relative;padding-top:24px;touch-action:none}
-  .ptop::before{content:"";position:absolute;top:9px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgb(21 18 12/.25)}
-}
-@media(prefers-reduced-motion:reduce){#panel{transition:none}}
 @media(max-width:480px){.me .card1{align-items:flex-start;gap:14px}.me .mug{width:96px;height:96px;font-size:44px}}
 </style>
 </head>
@@ -135,6 +117,7 @@ html:has(#panel[open]){overflow:hidden}
   <div class="pbody" id="pbody"></div>
 </dialog>
 <script src="videos.js"></script>
+<script src="sheet.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -280,23 +263,7 @@ function fill(at) {
 }
 function openPanel(what) { showing = what; sure = failed = ""; $("pbody").replaceChildren(); fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; $("panel").showModal(); ($("newname") || $("ptitle")).focus(); }
 $("mine").addEventListener("click", () => { openPanel("devices"); if (!busy) call("me").then(() => { if (showing === "devices" && !sure) draw(); }, () => {}); }); // the newest list, not the one from when the page opened
-$("shut").addEventListener("click", () => $("panel").close());
 $("panel").addEventListener("click", e => { if (e.target === $("panel")) $("panel").close(); }); // the dark part around it
-// A phone's keyboard slides over the page, so the sheet sits on top of it.
-const above = () => { const v = visualViewport; $("panel").style.marginBottom = innerWidth <= 700 && $("panel").open ? Math.max(0, innerHeight - v.height - v.offsetTop) + "px" : ""; };
-for (const e of ["resize", "scroll"]) window.visualViewport?.addEventListener(e, above);
-// On a phone it can be pulled down to close.
-let from = null;
-$("ptop").addEventListener("pointerdown", e => { if (innerWidth <= 700 && !e.target.closest("button")) { from = e.clientY; $("ptop").setPointerCapture(e.pointerId); $("panel").style.transition = "none"; } });
-$("ptop").addEventListener("pointermove", e => { if (from !== null) $("panel").style.transform = `translateY(${Math.max(0, e.clientY - from)}px)`; });
-const letGo = e => {
-  if (from === null) return;
-  const far = e.type === "pointerup" && e.clientY - from > 90;
-  from = null; $("panel").style.transition = ""; $("panel").offsetWidth; $("panel").style.transform = "";
-  if (far) $("panel").close();
-};
-$("ptop").addEventListener("pointerup", letGo); $("ptop").addEventListener("pointercancel", letGo);
-
 document.addEventListener("click", e => { if (!e.target.closest("#menu, #photo")) menu(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("menu").hidden) menu(false, true); });
 $("get").addEventListener("click", () => run(async () => {
