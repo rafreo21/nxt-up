@@ -20,9 +20,22 @@ async function letIn(res) {
 }
 
 async function everything() {
-  const { rows: weeks } = await db().query(`select to_char(date_trunc('week', day), 'YYYY-MM-DD') as week,
-    sum(visits)::int as visits, sum(fans)::int as fans, sum(new)::int as new, sum(back)::int as back
-    from nxtup.visits group by 1 order by 1 desc limit 26`);
+  // Everything counted, week by week, newest first. `days` are the visits from Monday to Sunday.
+  const { rows: weeks } = await db().query(`with v as (
+      select date_trunc('week', day)::date as week, sum(fans)::int as fans, sum(new)::int as new, sum(back)::int as back,
+        array(select coalesce(sum(o.visits) filter (where o.day = d), 0)::int from generate_series(date_trunc('week', min(v.day)), date_trunc('week', min(v.day)) + interval '6 days', interval '1 day') d
+          left join nxtup.visits o on o.day = d group by d order by d) as days
+      from nxtup.visits v group by 1
+    ), t as (select week, count(*)::int as votes from nxtup.counted group by 1),
+    p as (select date_trunc('week', day)::date as week, sum(times)::int as plays from nxtup.watches group by 1),
+    j as (select date_trunc('week', at at time zone 'Europe/London')::date as week, count(*)::int as joined from (select min(agreed_at) as at from nxtup.fans group by email) f group by 1),
+    voted as (select distinct on (week) week, song, count(*)::int as n from nxtup.counted group by 1, 2 order by 1, 3 desc, min(created_at)),
+    watched as (select distinct on (1) date_trunc('week', day)::date as week, song, sum(times)::int as n from nxtup.watches group by 1, 2 order by 1, 3 desc, 2)
+    select to_char(week, 'YYYY-MM-DD') as week, coalesce(fans, 0) as fans, coalesce(new, 0) as new, coalesce(back, 0) as back, coalesce(days, '{0,0,0,0,0,0,0}') as days,
+      coalesce(votes, 0) as votes, coalesce(plays, 0) as plays, coalesce(joined, 0) as joined,
+      case when voted.n > 0 then array[voted.song, voted.n::text] end as voted, case when watched.n > 0 then array[watched.song, watched.n::text] end as watched
+    from v full join t using (week) full join p using (week) full join j using (week) left join voted using (week) left join watched using (week)
+    order by week desc limit 52`);
   const now = name(weekStart());
   const top = async sql => {
     const { rows } = await db().query(sql, [now]);

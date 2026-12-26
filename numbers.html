@@ -13,23 +13,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
-.back{background:var(--y);border-radius:12px;padding:20px 22px 22px;margin:12px 0 28px}
-.back strong{display:block;font-size:clamp(72px,22vw,132px);font-weight:900;font-stretch:112%;letter-spacing:-.04em;line-height:.95}
-.back p{font-size:16px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:14px;font-weight:400;text-align:right;padding:8px 0;vertical-align:bottom}
 td{text-align:right;padding:12px 0;border-top:1px solid rgb(21 18 12/.18)}
 th:first-child,td:first-child{text-align:left}
 .aside{font-size:14px;margin-top:22px}
-.span{display:flex;gap:8px}
-.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px 36px;margin-top:20px}
-.lists h3{font-size:18px;font-weight:800;margin:0 0 6px}
-.lists ol{list-style:none;margin:0;padding:0}
-.lists li{display:grid;grid-template-columns:24px 1fr auto;gap:0 8px;margin:0;padding:10px 0;border-top:1px solid rgb(21 18 12/.18);font-variant-numeric:tabular-nums}
-.lists li b{font-weight:750;line-height:1.25}
-.lists li b span{display:block;font-size:14px;font-weight:400}
-.lists li{padding:0}
-.lists .line{grid-column:1/-1;display:grid;grid-template-columns:24px 1fr auto;gap:0 8px;padding:10px 0}
 .plain{list-style:none;margin:0;padding:0}
 .plain>li{margin:0;border-top:1px solid rgb(21 18 12/.18)}
 .line{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;min-height:52px;margin:0;padding:10px 0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
@@ -38,7 +26,86 @@ th:first-child,td:first-child{text-align:left}
 .line small{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 button.line:focus-visible{outline-offset:2px}
 @media(hover:hover){button.line:hover:not(:disabled){background:rgb(21 18 12/.06);box-shadow:-8px 0 rgb(21 18 12/.06),8px 0 rgb(21 18 12/.06)}}
-.all{margin-top:14px}
+/* Line tabs, then search and sort, then the list and its pages. */
+.kinds{display:flex;gap:26px;border-bottom:1px solid rgb(21 18 12/.18);margin-bottom:18px}
+.kinds button{min-height:44px;margin-bottom:-1px;padding:6px 0;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:16px;font-weight:500}
+.kinds button[aria-current]{border-color:var(--k);font-weight:800}
+.kinds span{font-weight:400;opacity:.75;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:10px;margin-bottom:6px}
+.tools .find{flex:1;min-width:0;position:relative}
+.find .ic{position:absolute;left:12px;top:13px;width:18px;height:18px;pointer-events:none}
+.find input::placeholder{text-overflow:ellipsis}
+.find input,.pbody .find input{margin:0;padding-left:38px}
+.pbody .find{position:relative;margin:4px 0 6px}
+.sort{position:relative}
+.sort select{appearance:none;-webkit-appearance:none;height:100%;min-height:44px;padding:8px 38px 8px 13px;border:1.5px solid var(--k);border-radius:6px;background:transparent;color:var(--k);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.sort .ic{position:absolute;right:12px;top:14px;width:16px;height:16px;pointer-events:none}
+.ranked .line{grid-template-columns:30px 1fr auto}
+.ranked .line>span{font-variant-numeric:tabular-nums}
+.turn{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid rgb(21 18 12/.18);font-size:15px;font-variant-numeric:tabular-nums}
+.turn div{display:flex;gap:8px}
+.turn button{width:44px;min-height:44px;padding:0}
+.turn[hidden]{display:none}
+/* Weeks */
+.pick{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:16px;font-weight:500}
+.pick button{width:44px;min-height:44px;padding:0}
+.pick p{margin:0!important;min-width:150px;text-align:center;line-height:1.25}
+.pick small{display:block;font-size:14px;font-weight:400;opacity:.75}
+.board{display:grid;gap:12px}
+.tile{border-radius:12px;padding:18px 20px;min-width:0}
+.tile h2{margin:0;font-size:16px;font-weight:500;letter-spacing:0;line-height:1.3;font-stretch:100%}
+.tile .big{display:block;font-weight:900;font-stretch:112%;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.tile p{margin:0;font-size:15px}
+.hero{background:var(--k);color:var(--w)}
+.hero .big{margin-top:6px;color:var(--y);font-size:clamp(84px,24vw,148px);line-height:.95}
+.hero .long{font-size:clamp(64px,17vw,92px)}
+.hero .key{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:10px;font-size:15px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key span::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--y)}
+.key .old::before{background:var(--w)}
+.hero .rate{margin-top:8px;max-width:26ch;opacity:.8}
+.cols{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:22px -6px 0;position:relative}
+.cols>*{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;padding:6px 0;border:0;border-radius:8px;background:none;color:inherit;font-size:14px;font-weight:400;line-height:1.2;text-align:center}
+.cols .pile{width:24px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:150px;border-bottom:1px solid rgb(255 250 240/.4)}
+.pile i{display:block;background:var(--w)}.pile i.new{background:var(--y)}
+.pile i:first-of-type{border-radius:4px 4px 0 0}
+.pile em{font-style:normal;text-align:center;margin:0 -10px 4px;font-variant-numeric:tabular-nums}
+.cols .when{margin-top:8px;padding:3px 7px;border-radius:5px;white-space:normal}
+.cols .later{opacity:.45}
+.cols button[aria-current] .when{background:var(--w);color:var(--k);font-weight:700}
+.cols button:focus-visible{outline-color:var(--y);outline-offset:-2px}
+.tip{position:absolute;bottom:calc(100% - 34px);z-index:2;padding:8px 11px;border-radius:6px;background:var(--w);color:var(--k);font-size:14px;line-height:1.4;white-space:nowrap;pointer-events:none;transform:translateX(-50%)}
+.tip[hidden]{display:none}
+.small3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.small3 .tile{padding:14px 10px 14px 12px;border:1.5px solid var(--k)}
+.small3 h2{font-size:14px}
+.small3 .big{font-size:clamp(28px,9vw,40px);margin:4px 0 2px}.small3 .long{font-size:clamp(20px,6.4vw,30px)}
+.small3 p{font-size:14px;opacity:.75}
+.daily{background:var(--y)}
+.daily .cols{grid-template-columns:repeat(7,1fr);margin-top:12px}
+.daily .pile{height:96px;border-color:rgb(21 18 12/.4)}
+.daily .pile i{background:var(--k);border-radius:4px 4px 0 0}
+.tops{border:1.5px solid var(--k)}
+.tops>div+div{margin-top:14px;padding-top:14px;border-top:1px solid rgb(21 18 12/.18)}
+.tops strong{display:block;font-size:24px;font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1.1;margin:4px 0 3px;overflow-wrap:anywhere}
+.asTable{margin-top:20px;font-size:15px}.asTable summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.asTable div{overflow-x:auto}.asTable th,.asTable td{padding-left:14px;white-space:nowrap}.asTable th:first-child,.asTable td:first-child{padding-left:0}
+@media(hover:hover){
+  .kinds button:hover:not(:disabled){background:none;color:inherit;border-color:rgb(21 18 12/.35)}
+  .kinds button[aria-current]:hover:not(:disabled){border-color:var(--k)}
+  .sort select:hover{background:rgb(21 18 12/.06)}
+  .cols button:hover:not(:disabled){background:rgb(255 250 240/.12);color:inherit}
+}
+@media(min-width:1000px){
+  .board{grid-template-columns:2fr 1fr;gap:16px}
+  .small3{grid-template-columns:1fr;gap:16px}
+  .small3 .tile{display:flex;flex-direction:column;justify-content:center;padding:18px 20px}
+  .small3 h2{font-size:16px}.small3 .big{font-size:52px}.small3 .long{font-size:44px}
+  .hero{padding:24px 26px;display:grid;grid-template-columns:minmax(200px,auto) 1fr;gap:0 28px;align-items:end}
+  .hero .cols{margin-top:0}
+  .hero>div:first-child{align-self:stretch;display:flex;flex-direction:column}.hero .big{margin-top:auto}
+  .cols .pile{height:240px}.daily .pile{height:120px}
+}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0 0 24px;font-size:15px}
 .facts dt{opacity:.75}.facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
 
@@ -51,10 +118,10 @@ h1:focus{outline:none}
 .tabs button{border-color:transparent;color:var(--w)}
 .tabs button[aria-current]{background:var(--y);color:var(--k)}
 .tabs .ic{width:20px;height:20px;stroke-width:2}
-.search{width:100%;min-height:44px;margin:4px 0 12px;padding:8px 12px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
+.search{width:100%;min-height:44px;margin:0;padding:8px 12px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
 @media(min-width:800px){
   .admin main{max-width:none;margin-left:220px;padding:36px 48px 64px}
-  .admin #say{max-width:860px}
+  .admin #say{max-width:1040px}
   .admin main>.logo{display:none}
   .admin h1{margin-top:0}
   .tabs{position:fixed;inset:0 auto 0 0;width:220px;flex-direction:column;gap:6px;padding:28px 14px calc(20px + env(safe-area-inset-bottom))}
@@ -140,12 +207,56 @@ function open(title, ...inside) {
 $("panel").addEventListener("click", e => { if (e.target === $("panel")) sheet.close(); });
 const none = text => el("p", text, [], "aside");
 
+const icon = d => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ic"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.append(p); return s; };
+const LEFT = "M15 5l-7 7 7 7", RIGHT = "M9 5l7 7-7 7", FIND = "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M16 16l5 5";
+
+// ---- Any list: ten at a time, with a search once it is longer than five
+const PAGE = 10;
+function finder(hint, act) {
+  const input = Object.assign(el("input", null, [], "search"), { type: "search", placeholder: hint, autocomplete: "off", enterKeyHint: "search" });
+  input.setAttribute("aria-label", hint); input.addEventListener("input", () => act(input.value.trim().toLowerCase()));
+  return el("div", null, [icon(FIND), input], "find");
+}
+function pages(rows, { row, words, hint, ranked, nothing, search = rows.length > 5 }) {
+  let hits = rows, from = 0;
+  const list = el("ol", null, [], ranked ? "plain ranked" : "plain"), said = el("span", ""), turn = el("div", null, [], "turn"); said.setAttribute("role", "status");
+  const step = (n, label, d) => { const b = tap(null, () => { from += n; fill(); const box = list.closest(".pbody"); if (list.getBoundingClientRect().top < 0 || box) list.scrollIntoView({ block: "start" }); }); b.append(icon(d)); b.setAttribute("aria-label", label); return b; };
+  const last = step(-PAGE, "Page before", LEFT), next = step(PAGE, "Next page", RIGHT);
+  turn.append(said, el("div", null, [last, next]));
+  function fill() {
+    list.replaceChildren(...hits.slice(from, from + PAGE).map(row));
+    if (!hits.length) list.replaceChildren(el("li", null, [none(rows.length ? "Nothing found." : nothing)]));
+    turn.hidden = hits.length <= PAGE; last.disabled = !from; next.disabled = from + PAGE >= hits.length;
+    said.textContent = `${from + 1} to ${Math.min(from + PAGE, hits.length)} of ${hits.length}`;
+  }
+  const filter = q => { hits = rows.filter(x => words(x).toLowerCase().includes(q)); from = 0; fill(); };
+  fill();
+  const all = el("div", null, [...(search ? [finder(hint, filter)] : []), list, turn]);
+  all.filter = filter;
+  return all;
+}
+// A screen with line tabs, a search, a sort and one list.
+function screen(kinds, sorts, get) {
+  let kind = kinds[0][0], list, q = "";
+  const row = el("div", null, [], "kinds"), body = el("div", null), sort = el("select", null, sorts.map(([v, t]) => Object.assign(el("option", t), { value: v })));
+  sort.setAttribute("aria-label", "Sort");
+  const field = finder("Search", v => { q = v; list.filter(q); }), input = field.querySelector("input"), note = none("");
+  const draw = () => {
+    const now = get(kind, sort.value); list = pages(now.rows, { ...now, search: false }); if (q) list.filter(q);
+    input.placeholder = now.hint; input.setAttribute("aria-label", now.hint); note.textContent = now.note; body.replaceChildren(list);
+    for (const b of row.children) b.value === kind ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current");
+  };
+  row.append(...kinds.map(([v, t, n]) => { const b = tap(t, () => { kind = v; q = input.value = ""; draw(); }); b.value = v; if (n !== undefined) b.append(el("span", String(n))); return b; }));
+  sort.addEventListener("change", draw); draw();
+  return el("div", null, [row, el("div", null, [field, el("div", null, [sort, icon("M6 9l6 6 6-6")], "sort")], "tools"), body, note]);
+}
+
 function page(data) {
-  const { now, weeks, watched, voted, fans, votes, guests, since } = data;
+  const { now, weeks, fans, votes, guests, since } = data;
   // The browser that looks at the numbers should not be in them.
   store("admin", true);
   fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"count":false}' }).catch(() => {});
-  const get = w => weeks.find(x => x.week === w) || { week: w, visits: 0, fans: 0, new: 0, back: 0 };
+  const get = w => weeks.find(x => x.week === w) || { week: w, fans: 0, new: 0, back: 0, votes: 0, plays: 0, joined: 0, days: [0, 0, 0, 0, 0, 0, 0] };
 
   // ---- Fans
   const seen = f => f.quiet ? "Not counted" : f.last ? date(f.last) : "–";
@@ -156,80 +267,108 @@ function page(data) {
     open(f.name, el("dl", null, [
       ...fact("Email", f.email || "None"), ...fact("Wants emails", f.emails ? "Yes" : "No"), ...fact("Joined", moment(f.joined)), ...fact("Last visit", seen(f)),
       ...fact("Songs played", f.quiet ? "Not counted" : String(f.played))
-    ], "facts"), el("h3", "Votes"), theirs.length ? voteList(theirs) : none("No votes yet."));
+    ], "facts"), ...(theirs.length ? voteList(theirs) : [el("h3", "Votes"), none("No votes yet.")]));
   }
-  const voteList = all => el("ol", null, all.map(v => el("li", null, [el("div", null, [el("b", song(v.song).title, [el("span", song(v.song).artist)]), el("small", moment(v.at))], "line")])), "plain");
-  function waiting() {
-    open("No name yet", el("p", "Their votes don't count until they add a name and email."), el("ol", null, Array.from({ length: guests }, (_, i) => {
-      const row = tap(null, () => guest(i + 1), "line");
-      row.append(el("b", `No name ${i + 1}`), el("small", count(votes.filter(v => v.guest === i + 1).length, "vote")));
-      return el("li", null, [row]);
-    }), "plain"));
-  }
+  const voteList = all => [el("h3", count(all.length, "vote")), pages(all, {
+    row: v => el("li", null, [el("div", null, [el("b", song(v.song).title, [el("span", song(v.song).artist)]), el("small", moment(v.at))], "line")]),
+    words: v => `${song(v.song).title} ${song(v.song).artist}`, hint: "Search songs"
+  })];
   // Someone without a name is still one browser, so everything it voted for shows together.
-  const guest = n => open(`No name ${n}`, el("p", "One browser. Its votes count once it adds a name and email."), voteList(votes.filter(v => v.guest === n)));
-  const find = Object.assign(el("input", null, [], "search"), { type: "search", placeholder: "Search name or email", autocomplete: "off" }), found = el("ol", null, [], "plain"), rest = tap("", () => { most += 50; fill(); }, "all");
-  find.setAttribute("aria-label", find.placeholder);
-  let most = 50;
-  function fill() {
-    const q = find.value.trim().toLowerCase(), hits = fans.filter(f => `${f.name} ${f.email || ""}`.toLowerCase().includes(q));
-    found.replaceChildren(...hits.slice(0, most).map(fanRow));
-    if (!hits.length) found.replaceChildren(el("li", null, [none("Nobody found.")]));
-    rest.hidden = hits.length <= most; rest.textContent = `Show ${Math.min(50, hits.length - most)} more`;
-  }
-  find.addEventListener("input", () => { most = 50; fill(); }); fill();
-  const people = [...(fans.length > 5 ? [find] : []), ...(fans.length ? [found, rest] : [none("Nobody has added a name yet.")]),
-    ...(guests ? [tap(`${count(guests, "browser")} without a name`, waiting, "all")] : []),
-    none(`Emails are as typed, not checked yet. Last visit and songs played count from ${moment(since)}.`)];
+  const guest = n => open(`No name ${n}`, el("p", "One browser. Its votes count once it adds a name and email."), ...voteList(votes.filter(v => v.guest === n)));
+  const guestRow = n => { const b = tap(null, () => guest(n), "line"); b.append(el("b", `No name ${n}`), el("small", count(votes.filter(v => v.guest === n).length, "vote"))); return el("li", null, [b]); };
+  const many = f => votes.filter(v => fans[v.fan] === f).length;
+  const people = screen([["named", "Fans", fans.length], ["none", "No name", guests]], ["new", "votes", "seen"].map((k, i) => [k, ["Newest", "Most votes", "Last visit"][i]]), (kind, sort) => kind === "none"
+    ? { rows: Array.from({ length: guests }, (_, i) => i + 1), row: guestRow, words: n => `No name ${n}`, hint: "Search", nothing: "Everyone who voted has added a name.", note: "Their votes don't count until they add a name and email." }
+    : { rows: sort === "votes" ? [...fans].sort((a, b) => many(b) - many(a)) : sort === "seen" ? [...fans].sort((a, b) => (b.last || "").localeCompare(a.last || "")) : fans,
+        row: fanRow, words: f => `${f.name} ${f.email || ""}`, hint: "Search fans", nothing: "Nobody has added a name yet.",
+        note: `Emails are as typed, not checked yet. Last visit and songs played count from ${moment(since)}.` });
 
   // ---- Songs, for this week or since the start
-  const lists = el("div", null, [], "lists"), span = el("div", null, [], "span");
-  let when = "week";
-  function voters(id) {
-    const all = votes.filter(v => v.song === id && (when === "ever" || v.now));
-    const line = v => {
-      const f = fans[v.fan], row = tap(null, () => f ? fan(f) : guest(v.guest), "line");
-      row.append(el("b", f ? f.name : `No name ${v.guest}`, [el("span", f ? f.email || "No email" : "No name or email yet")]), el("small", moment(v.at)));
-      return el("li", null, [row]);
+  function voters(id, when) {
+    const all = votes.filter(v => v.song === id && (when === "ever" || v.now)), who = v => fans[v.fan];
+    const row = v => {
+      const f = who(v), b = tap(null, () => f ? fan(f) : guest(v.guest), "line");
+      b.append(el("b", f ? f.name : `No name ${v.guest}`, [el("span", f ? f.email || "No email" : "No name or email yet")]), el("small", moment(v.at)));
+      return el("li", null, [b]);
     };
+    const list = rows => pages(rows, { row, words: v => who(v) ? `${who(v).name} ${who(v).email || ""}` : `No name ${v.guest}`, hint: "Search name or email" });
     const good = all.filter(v => v.counts), held = all.filter(v => !v.counts);
-    open(song(id).title, el("p", `${count(good.length, "vote")} ${when === "week" ? "this week" : "since the start"}`), el("ol", null, good.map(line), "plain"),
-      ...(held.length ? [el("h3", "Not counted yet", [], "held"), el("ol", null, held.map(line), "plain")] : []));
+    open(song(id).title, el("p", `${count(good.length, "vote")} ${when === "week" ? "this week" : "since the start"}`), ...(good.length ? [list(good)] : []),
+      ...(held.length ? [el("h3", "Not counted yet", [], "held"), list(held)] : []));
   }
-  const place = (rows, n) => String(rows.findIndex(r => r[1] === n) + 1);
-  const songRow = (rows, act) => ([id, n]) => {
-    const row = act ? tap(null, () => act(id), "line") : el("div", null, [], "line");
-    row.append(el("span", place(rows, n)), el("b", song(id).title, [el("span", song(id).artist)]), el("span", String(n)));
-    return el("li", null, [row]);
-  };
-  const list = (title, rows, nothing, act) => el("section", null, [el("h3", title), rows.length ? el("ol", null, rows.slice(0, 10).map(songRow(rows, act))) : el("p", nothing),
-    ...(rows.length > 10 ? [tap(`Show all ${rows.length}`, () => open(title, el("div", null, [el("ol", null, rows.map(songRow(rows, act)))], "lists one")), "all")] : [])]);
-  const show = k => {
-    when = k;
-    lists.replaceChildren(list("Most voted", voted[k], "No votes yet.", voters), list("Most watched", watched[k], "Nothing watched yet."));
-    span.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.value === k));
-  };
-  span.append(...[["week", "This week"], ["ever", "All time"]].map(([k, t]) => { const b = tap(t, () => show(k)); b.value = k; return b; }));
-  show("week");
+  const songs = screen([["voted", "Most voted"], ["watched", "Most watched"]], [["week", "This week"], ["ever", "All time"]], (kind, when) => {
+    const rows = data[kind][when], place = new Map();
+    for (const [i, [, n]] of rows.entries()) if (!place.has(n)) place.set(n, i + 1); // the same number shares a place
+    return {
+      rows, ranked: true, words: ([id]) => `${song(id).title} ${song(id).artist}`, hint: "Search songs", nothing: kind === "voted" ? "No votes yet." : "Nothing watched yet.",
+      row: ([id, n]) => {
+        const row = kind === "voted" ? tap(null, () => voters(id, when), "line") : el("div", null, [], "line");
+        row.append(el("span", String(place.get(n))), el("b", song(id).title, [el("span", song(id).artist)]), el("small", kind === "voted" ? count(n, "vote") : count(n, "time")));
+        return el("li", null, [row]);
+      },
+      note: kind === "voted" ? "Tap a song to see who voted." : "Watched means 30 seconds or more on Nxxtup."
+    };
+  });
 
-  // ---- Do fans come back? The newest full week that has a week before it to compare with, or this week so far.
-  const full = weeks.find(x => x.week < now && get(earlier(x.week, 7)).fans), at = full || get(now), was = get(earlier(at.week, 7));
-  const share = was.fans && Math.min(100, Math.round(at.back / was.fans * 100));
-  const box = el("div", null, was.fans
-    ? [el("strong", share + "%"), el("p", `${at.back} of ${count(was.fans, "fan")} came back the next week${full ? "" : ", so far"}. Week of ${day(at.week)}.`)]
-    : [el("strong", String(at.fans)), el("p", `${at.fans === 1 ? "fan" : "fans"} so far this week. The share who come back shows from Monday ${day(earlier(now, -7))}.`)], "back");
-  const table = el("table", null, [el("thead", null, [el("tr", null, ["Week of", "Fans", "New", "Came back"].map(t => el("th", t)))]),
-    el("tbody", null, (weeks.some(x => x.week === now) ? weeks : [get(now), ...weeks]).map(w => {
-      const last = get(earlier(w.week, 7)).fans;
-      return el("tr", null, [day(w.week) + (w.week === now ? ", so far" : ""), w.fans, w.new, last ? `${w.back} of ${last}` : "–"].map(t => el("td", String(t))));
-    }))]);
+  // ---- Weeks. One week at a time, picked with the arrows or on the chart.
+  const weekly = el("div", null);
+  let at = now;
+  function drawWeek() {
+    const w = get(at), was = get(earlier(at, 7)), first = weeks.at(-1)?.week || now, hold = document.activeElement?.closest?.("[data-hold]")?.dataset.hold;
+    const back = w.fans - w.new, end = earlier(at, -6), live = at === now;
+    const move = (n, label, d) => { const to = earlier(at, -n * 7), b = tap(null, () => { at = to; drawWeek(); }); b.append(icon(d)); b.setAttribute("aria-label", label); b.disabled = to < first || to > now; b.dataset.hold = label; return b; };
+    const pick = el("div", null, [move(-1, "Week before", LEFT), el("p", `${day(at)} to ${day(end)}`, [el("small", live ? "This week so far" : "Full week")]), move(1, "Week after", RIGHT)], "pick");
+
+    // Eight weeks, sliding only when an older one is picked. New weeks fill in from the left.
+    const start = first > earlier(now, 49) ? first : at < earlier(now, 49) ? at : earlier(now, 49), slots = Array.from({ length: 8 }, (_, i) => earlier(start, -7 * i));
+    const most = Math.max(1, ...slots.map(x => get(x).fans)), tip = el("span", null, [], "tip"), cols = el("div", null, [], "cols"); tip.hidden = true;
+    for (const x of slots) {
+      const g = get(x), old = g.fans - g.new, later = x > now, [d, m] = day(x).split(" "), pile = el("span", null, [], "pile");
+      const part = (n, cls) => { const i = el("i", null, [], cls); i.style.height = Math.max(3, n / most * 82) + "%"; return i; };
+      if (g.fans) pile.append(el("em", String(g.fans)), ...(old ? [part(old, "old")] : []), ...(g.new ? [part(g.new, "new")] : []));
+      const col = later ? el("div", null, [], "later") : tap(null, () => { at = x; drawWeek(); });
+      col.append(pile, el("span", d, [el("br", null), m], "when"));
+      if (!later) {
+        col.setAttribute("aria-label", `Week of ${day(x)}: ${count(g.fans, "fan")}, ${g.new} new, ${old} came back`); col.dataset.hold = x;
+        if (x === at) col.setAttribute("aria-current", "true");
+        const show = () => { tip.replaceChildren(el("b", count(g.fans, "fan")), el("br", null), `${g.new} new, ${old} came back`); tip.hidden = false; tip.style.left = Math.min(cols.clientWidth - tip.offsetWidth / 2, Math.max(tip.offsetWidth / 2, col.offsetLeft + col.offsetWidth / 2)) + "px"; };
+        col.addEventListener("pointerenter", e => e.pointerType === "mouse" && show()); col.addEventListener("pointerleave", () => { tip.hidden = true; });
+      }
+      cols.append(col);
+    }
+    cols.append(tip);
+    const rate = was.fans ? `${Math.min(100, Math.round(w.back / was.fans * 100))}% of the fans from the week before came back${live ? " so far" : ""}.` : at === first ? "The first week." : "";
+    const hero = el("section", null, [el("div", null, [el("h2", w.fans === 1 ? "Fan" : "Fans"), el("strong", String(w.fans), [], w.fans > 999 ? "big long" : "big"),
+      el("div", null, [el("span", `${w.new} new`), el("span", `${back} came back`, [], "old")], "key"), ...(rate ? [el("p", rate, [], "rate")] : [])]), cols], "tile hero");
+
+    const change = k => at === first ? "" : w[k] === was[k] ? "Same as before" : `${Math.abs(w[k] - was[k])} ${w[k] > was[k] ? "more" : "fewer"} than before`;
+    const tile = (title, k) => el("section", null, [el("h2", title), el("strong", String(w[k]), [], w[k] > 999 ? "big long" : "big"), ...(change(k) ? [el("p", change(k))] : [])], "tile");
+    const three = el("div", null, [tile("Votes", "votes"), tile("Songs watched", "plays"), tile("Sign-ups", "joined")], "small3");
+
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }), top = Math.max(1, ...w.days);
+    const daily = el("section", null, [el("h2", "Visits by day"), el("div", null, w.days.map((n, i) => {
+      const pile = el("span", null, [], "pile"), later = earlier(at, -i) > today;
+      if (!later) { pile.append(el("em", String(n))); if (n) { const b = el("i", null); b.style.height = Math.max(3, n / top * 74) + "%"; pile.append(b); } }
+      return el("div", null, [pile, el("span", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i], [], "when")], later ? "later" : "");
+    }), "cols")], "tile daily");
+    const best = (title, x, word, nothing) => el("div", null, [el("h2", title), ...(x ? [el("strong", song(x[0]).title), el("p", `${song(x[0]).artist}${song(x[0]).artist ? ", " : ""}${count(+x[1], word)}`)] : [el("p", nothing)])]);
+    const tops = el("section", null, [best("Most voted", w.voted, "vote", "No votes."), best("Most watched", w.watched, "time", "Nothing watched.")], "tile tops");
+    const again = weekly.querySelector("details")?.open;
+    weekly.replaceChildren(pick, el("div", null, [hero, three, daily, tops], "board"), asTable()); weekly.querySelector("details").open = !!again;
+    if (hold) (weekly.querySelector(`[data-hold="${hold}"]:not(:disabled)`) || weekly.querySelector(`[data-hold="${at}"]`))?.focus({ preventScroll: true });
+  }
+  const asTable = () => el("details", null, [el("summary", "See every week as a table"), el("div", null, [el("table", null, [
+    el("thead", null, [el("tr", null, ["Week of", "Fans", "New", "Came back", "Votes", "Watched", "Sign-ups"].map(t => el("th", t)))]),
+    el("tbody", null, (weeks.some(x => x.week === now) ? weeks : [get(now), ...weeks]).map(w => el("tr", null, [day(w.week), w.fans, w.new, w.fans - w.new, w.votes, w.plays, w.joined].map(t => el("td", String(t))))))])]),
+    none("A fan here is one browser, so someone using two counts twice.")], "asTable");
+  drawWeek();
+
   // ---- The tabs. It opens on the one that was open last.
   const views = {
-    Fans: ["M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.9 3.5 2.9 3.5 5.4", people],
-    Songs: ["M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0", [span, lists, none("Tap a song to see who voted. Watched means 30 seconds or more on Nxxtup.")]],
-    Weeks: ["M4 20V11M10 20V4M16 20v-7M21 20H3", [box, table, none("Someone using two browsers counts twice here.")]]
+    Fans: ["M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.9 3.5 2.9 3.5 5.4", [people]],
+    Songs: ["M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0", [songs]],
+    Weeks: ["M4 20V11M10 20V4M16 20v-7M21 20H3", [weekly]]
   };
-  const icon = d => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ic"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.append(p); return s; };
   const go = tab => {
     if (!Object.hasOwn(views, tab)) tab = "Fans";
     store("adminTab", tab); $("top").textContent = tab; say.replaceChildren(...views[tab][1]); scrollTo(0, 0);
