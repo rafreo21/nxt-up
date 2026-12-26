@@ -21,6 +21,15 @@ th{font-size:14px;font-weight:400;text-align:right;padding:8px 0;vertical-align:
 td{text-align:right;padding:12px 0;border-top:1px solid rgb(21 18 12/.18)}
 th:first-child,td:first-child{text-align:left}
 .aside{font-size:14px;margin-top:22px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:48px 0 0}
+.top h2{margin:0}
+.span{display:flex;gap:8px}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px 36px;margin-top:20px}
+.lists h3{font-size:18px;font-weight:800;margin:0 0 6px}
+.lists ol{list-style:none;margin:0;padding:0}
+.lists li{display:grid;grid-template-columns:24px 1fr auto;gap:0 8px;margin:0;padding:10px 0;border-top:1px solid rgb(21 18 12/.18);font-variant-numeric:tabular-nums}
+.lists li b{font-weight:750;line-height:1.25}
+.lists li b span{display:block;font-size:14px;font-weight:400}
 </style>
 </head>
 <body class="paper" data-page="home">
@@ -29,6 +38,7 @@ th:first-child,td:first-child{text-align:left}
   <h1>Do fans come back?</h1>
   <div id="say" role="status"><p>Loading</p></div>
 </main>
+<script src="videos.js"></script>
 <script>
 // The key sits after the # in the link. Browsers never send that part to a server or to other sites.
 const say = document.getElementById("say"), key = location.hash.slice(1);
@@ -40,7 +50,7 @@ const plural = n => n === 1 ? "fan" : "fans";
   if (!key) return say.replaceChildren(el("p", "This page needs the private link."));
   const res = await fetch("api/numbers", { headers: { Authorization: "Bearer " + key } }).catch(() => null);
   if (!res?.ok) return say.replaceChildren(el("p", res?.status === 401 ? "This link does not work." : "The numbers did not load. Try again in a minute."));
-  const { now, weeks } = await res.json();
+  const { now, weeks, watched, voted } = await res.json();
   const get = w => weeks.find(x => x.week === w) || { week: w, visits: 0, fans: 0, new: 0, back: 0 };
   // The browser that looks at the numbers should not be in them.
   fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"count":false}' }).catch(() => {});
@@ -58,7 +68,22 @@ const plural = n => n === 1 ? "fan" : "fans";
     }))]);
   const note = el("p", "Someone using two browsers counts twice. This browser is not counted.");
   note.className = "aside";
-  say.replaceChildren(box, table, note);
+  // Songs, for this week or since the start.
+  const song = id => window.CHANNEL.find(v => v.id === id) || { title: "No longer on the channel", artist: "" };
+  const lists = el("div", null), span = el("div", null), head = el("div", null, [el("h2", "Songs"), span]);
+  lists.className = "lists"; span.className = "span"; head.className = "top";
+  const list = (title, rows, none) => el("section", null, [el("h3", title), rows.length
+    ? el("ol", null, rows.map(([id, n]) => el("li", null, [el("span", String(rows.findIndex(r => r[1] === n) + 1)), el("b", song(id).title, [el("span", song(id).artist)]), el("span", String(n))])))
+    : el("p", none)]);
+  const show = k => {
+    lists.replaceChildren(list("Most watched", watched[k], "Nothing watched yet."), list("Most voted", voted[k], "No votes yet."));
+    span.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.value === k));
+  };
+  span.append(...[["week", "This week"], ["ever", "All time"]].map(([k, t]) => { const b = el("button", t); b.type = "button"; b.value = k; b.addEventListener("click", () => show(k)); return b; }));
+  show("week");
+  const how = el("p", "Watched means 30 seconds or more here on Nxxtup, not YouTube's own views. Counted since 26 December.");
+  how.className = "aside";
+  say.replaceChildren(box, table, note, head, lists, how);
 })();
 </script>
 </body>

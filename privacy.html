@@ -25,7 +25,7 @@
 
   <h2>What we keep</h2>
   <p><b>Switch on:</b> the day of your last visit, in a cookie in your browser. It adds one to our totals, so we know if fans come back. We keep only the totals. <a href="#count">Say no</a></p>
-  <p><b>Watch or vote:</b> a random code in your browser, and a scrambled copy of it beside your votes and Spotlight pick. It does not tell us who you are.</p>
+  <p><b>Watch or vote:</b> a random code in your browser, and a scrambled copy of it beside your votes and Spotlight pick. It does not tell us who you are. We also count how often each song is watched, as a total, not who watched it. <a href="#count">Say no</a></p>
   <p><b>Add your name and email:</b> your first name, your email address, the day you said yes and your votes. We ask before you vote, and you can skip it. We only email you because you ticked the box.</p>
   <p><b>Battle a friend:</b> your first name, your three songs and who you played. We keep these so the battle you chose can work.</p>
   <p><b>Add a picture:</b> a small square copy of it. We drop anything hidden in the file, such as where it was taken.</p>
@@ -45,7 +45,7 @@
   <p>Battles: two months, or two weeks if nobody takes them. Backups: 30 days, never with pictures. The cookie with your last visit: 60 days. A second cookie, a week, only if you voted or signed up: it lets the home screen app know you. Our totals have nobody in them, so we keep them. The rest stays until you remove it or ask us to.</p>
 
   <h2 id="count">Counting visits</h2>
-  <p id="counted" role="status">We count visits to make Nxxtup better. You can say no, and everything still works.</p>
+  <p id="counted" role="status">We count visits and songs watched to make Nxxtup better. You can say no, and everything still works.</p>
   <p><button id="counting" type="button" value="no">Don't count me</button></p>
 
   <h2>Other companies</h2>
@@ -69,7 +69,7 @@ const counting = document.getElementById("counting"), counted = document.getElem
 const showCount = on => {
   counting.textContent = on ? "Don't count me" : "Count me again";
   counting.value = on ? "no" : "yes";
-  counted.textContent = on ? "We count visits to make Nxxtup better. You can say no, and everything still works." : "This browser is not counted. We remember that for a year.";
+  counted.textContent = on ? "We count visits and songs watched to make Nxxtup better. You can say no, and everything still works." : "This browser is not counted. We remember that for a year.";
 };
 const askCount = options => fetch("api/visit", options).then(r => r.ok ? r.json() : Promise.reject()).then(r => showCount(r.counting));
 askCount().catch(() => {});

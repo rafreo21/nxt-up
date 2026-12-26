@@ -1,9 +1,11 @@
 // Counts visits without knowing who anyone is. The browser holds a cookie with the day of its last visit.
 // From that we can tell if this is a new fan, or one who was here last week, and add one to the totals.
 // The cookie is read and forgotten: no code, name or internet address is kept.
+// A song that has played for half a minute adds one to that song's total for the day, in the same way.
 // Set here and not by the page, because Safari clears what a page saves after seven days away.
 const { db, ready } = require("./_db.js");
 const { DAY, ukDay, weekStart, name } = require("./_week.js");
+const songs = new Set(require("./_videos.js").CHANNEL.map(v => v.id));
 const COOKIE = "nxtup_seen";
 const keep = (value, days) => `${COOKIE}=${value}; Max-Age=${days * 86400}; Path=/api/visit; HttpOnly; Secure; SameSite=Lax`;
 
@@ -26,6 +28,18 @@ module.exports = async (req, res) => {
   // Only our own page counts, not other sites or programs that say where they come from.
   if (!["same-origin", undefined].includes(req.headers["sec-fetch-site"])) return res.status(403).json({ error: "Not allowed" });
   const today = ukDay();
+  if (body?.watched !== undefined) {
+    if (!songs.has(body.watched)) return res.status(400).json({ error: "Not one of our songs" });
+    try {
+      await ready();
+      await db().query(`insert into nxtup.watches as w (day, song, times) values ($1, $2, 1)
+        on conflict (day, song) do update set times = w.times + 1`, [today, body.watched]);
+      return res.status(200).json({ counting: true });
+    } catch (e) {
+      console.error("Counting failed:", e.code || e.name);
+      return res.status(502).json({ error: "That did not work" });
+    }
+  }
   if (seen === today) return res.status(200).json({ counting: true });
   try {
     await ready();

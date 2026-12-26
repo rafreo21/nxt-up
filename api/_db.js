@@ -121,6 +121,11 @@ const STEPS = [
     const { rowCount } = await run(`delete from nxtup.votes where week = '2026-12-21' and song = '4u5QGca30BM'
       and created_at >= '2026-12-25T18:47:05Z' and created_at < '2026-12-25T18:47:06Z'`);
     if (rowCount > 1) throw new Error("More than one vote matched, so none was removed");
+  },
+  async run => {
+    // How many times each song was watched each day. Totals only, like the visits.
+    await run("create table nxtup.watches (day date not null, song text not null, times int not null default 0, primary key (day, song))");
+    await run("alter table nxtup.watches enable row level security");
   }
 ];
 

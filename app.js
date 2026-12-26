@@ -345,6 +345,7 @@ function play(v, how, from = show) {
   if (ended) $("said").textContent = "Now playing Nonstop.";
   notice("");
   clearTimeout(waiting); clearTimeout(skipping);
+  watching(false); playedFor = 0;
   player.loadVideoById(v.id);
   // If nothing has started after a while, the browser is waiting for a tap.
   waiting = setTimeout(() => {
@@ -369,6 +370,21 @@ function ended() {
   clearTimeout(skipping);
   skipping = setTimeout(() => { if (current === was && player.getPlayerState() === YT.PlayerState.ENDED) next("auto"); }, 2500);
 }
+// ---- Watched means half a minute of real playing, so a skipped song never counts. Pauses don't add up.
+// Our own clock does the counting. It adds one to the song's total and sends nothing about the fan.
+const WATCHED = 30000;
+let playedFor = 0, playingSince = 0, watchTimer = 0;
+function watching(on) {
+  clearTimeout(watchTimer);
+  if (playingSince) playedFor += Date.now() - playingSince;
+  playingSince = on ? Date.now() : 0;
+  if (!on || playedFor === Infinity) return;
+  const id = current.id;
+  watchTimer = setTimeout(() => {
+    playedFor = Infinity; // once for each time it plays
+    if (!quiet && !params.has("check") && !navigator.webdriver) fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ watched: id }) }).catch(() => {});
+  }, Math.max(0, WATCHED - playedFor));
+}
 function askForTap(why) {
   clearTimeout(waiting); draw();
   notice("Press play on the video to carry on.");
@@ -386,6 +402,7 @@ window.onYouTubeIframeAPIReady = () => {
         try { if (sessionStorage.getItem("nxtup.on") && !location.search) openChannel(); sessionStorage.removeItem("nxtup.on"); } catch {}
       },
       onStateChange({ data }) {
+        watching(data === YT.PlayerState.PLAYING && page !== "home");
         if (data === YT.PlayerState.PLAYING) {
           if (page === "home") return player.pauseVideo();
           clearTimeout(waiting); notice(""); errorsInRow = 0;
