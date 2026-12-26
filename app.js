@@ -110,7 +110,7 @@ function draw() {
   const invite = params.has("battle") ? "Take the battle" : params.has("crew") ? "See the crew" : "";
   $("openLabel").textContent = !ready ? "Loading" : invite || (shared ? `Play ${shared.title}` : "Switch on");
   $("first").textContent = invite ? "A friend invited you" : shared ? shared.artist : "";
-  document.title = started && page !== "home" ? `${current.title} by ${current.artist} | Nxt Up` : "Nxt Up: nonstop Afrobeats videos";
+  document.title = started && page !== "home" ? `${current.title} by ${current.artist} | Nxxtup` : "Nxxtup: nonstop Afrobeats videos";
   $("main").disabled = !ready;
   $("mainLabel").textContent = !ready ? "Loading" : started ? "Next" : "Play";
   $("mainIcon").setAttribute("href", started ? "#i-next" : "#i-play");
@@ -553,7 +553,7 @@ async function paintVote(v, place) {
   let small = 49;
   do font(700, --small, -.01); while (small > 28 && wide(v.artist) > WIDE);
   c.fillText(v.artist, M, 1482, WIDE);
-  font(900, 52, -.04); c.textAlign = "right"; c.fillText("Nxt Up", W - M, 1603);
+  font(900, 52, -.04); c.textAlign = "right"; c.fillText("Nxxtup", W - M, 1603);
 }
 // The "I called it" card
 async function paintBadge(v, on) {
@@ -590,7 +590,7 @@ async function paintBadge(v, on) {
   try { await badge.decode(); c.drawImage(badge, W - M - 310, 800, 350, 350); } catch {}
   text("My vote came before", M, H - 308, 700, 42, K); text("it reached the Top 10", M, H - 255, 700, 42, K);
   text(location.host, M, H - 75, 600, 38, "#fffaf0");
-  text("Nxt Up", W - M - (font(900, 60), c.measureText("Nxt Up").width), H - 75, 900, 60, Y, -.03);
+  text("Nxxtup", W - M - (font(900, 60), c.measureText("Nxxtup").width), H - 75, 900, 60, Y, -.03);
 }
 // Links go through /s/, so the preview in a chat app names the song. See api/link.js.
 const songUrl = (v, voted) => `${location.origin}/s/${v.id}${voted ? "?vote" : ""}`;
@@ -695,7 +695,7 @@ function record(what, playing) {
   $("log").textContent = log.slice(-30).join("\n");
 }
 $("copy").addEventListener("click", async () => {
-  const text = `Nxt Up phone check\n${navigator.userAgent}\nBest run: ${best}\n${log.join("\n")}`;
+  const text = `Nxxtup phone check\n${navigator.userAgent}\nBest run: ${best}\n${log.join("\n")}`;
   try { await navigator.clipboard.writeText(text); $("copyLabel").textContent = "Copied"; }
   catch { $("copyLabel").textContent = "Copy failed. Take a screenshot instead."; }
 });

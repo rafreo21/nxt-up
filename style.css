@@ -18,7 +18,7 @@ body:not(.open) #app{position:absolute;inset:0;overflow:hidden;visibility:hidden
 #gate{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;color:var(--w)}
 #open{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:24px;padding:24px clamp(20px,4vw,56px);border:0;border-radius:0;background:none;color:inherit;text-align:left;white-space:normal;opacity:1}
 .tag{font-size:17px;font-weight:400}
-.name{font-size:min(22.4vw,52vh);font-weight:900;font-stretch:118%;letter-spacing:-.05em;line-height:.85;color:var(--y);margin-left:-.04em;white-space:nowrap}
+.name{font-size:min((100vw - 2*clamp(20px,4vw,56px))/4.25,52vh);font-weight:900;font-stretch:118%;letter-spacing:-.05em;line-height:.85;color:var(--y);margin-left:-.04em;white-space:nowrap}
 /* Lifted off the bottom edge so it reads with the name, not with the small print. */
 .go{display:flex;align-items:center;gap:18px;margin-bottom:clamp(20px,11vh,120px)}
 .go b{display:block;font-size:24px;font-weight:850;line-height:1.15}

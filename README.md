@@ -1,4 +1,6 @@
-# Nxt Up
+# Nxxtup
+
+It was called Nxt Up until 26 December 2026. The web address, the repository and names inside the code (`nxtup`) still say so on purpose: changing them would break shared links and lose what fans have saved.
 
 A web channel for new Afrobeats videos, made for the UK. It switches on like an old TV and offers four shows:
 

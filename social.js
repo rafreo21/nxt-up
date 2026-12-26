@@ -141,7 +141,7 @@
     }
     const fresh = button("New battle", begin);
     if (b.state === "open") return ["Send it to a friend", lost && p(lost), tabs, songsLine(b.songs),
-      acts(button("Share", e => shareIt(e.currentTarget, "I've picked my Top 3 on Nxt Up. Think yours can beat it?", link("battle", b.id)), { main: true, ic: "share" }), fresh, !data.photo && mine("Add your picture"))];
+      acts(button("Share", e => shareIt(e.currentTarget, "I've picked my Top 3 on Nxxtup. Think yours can beat it?", link("battle", b.id)), { main: true, ic: "share" }), fresh, !data.photo && mine("Add your picture"))];
     const you = sum(b.songs), them = sum(b.friend.songs), over = b.state === "over", soon = b.state === "soon";
     const title = soon ? `You and ${who}` : you === them ? (over ? "It's a draw" : "You're level")
       : over ? (you > them ? `You beat ${who}` : `${who} won`) : you > them ? "You're ahead" : `${who} is ahead`;
@@ -195,7 +195,7 @@
     }));
     const start = () => { starting = true; drawCrew(); };
     if (c) return [c.name, p(`${about(c)}. ${count(c.votes, "vote")}, ${count(c.fans, "fan")}.`), table,
-      acts(button("Invite", e => shareIt(e.currentTarget, `Join ${c.name} on Nxt Up. We're backing ${c.artist}.`, link("crew", c.id)), { main: true, ic: "share" }),
+      acts(button("Invite", e => shareIt(e.currentTarget, `Join ${c.name} on Nxxtup. We're backing ${c.artist}.`, link("crew", c.id)), { main: true, ic: "share" }),
         button("Leave", () => drawCrew.after(() => call("leave"))))];
     return ["Crews", p("Back an artist with your group chat, uni or city."),
       table, acts(button("Start a crew", start, { main: true }))];
