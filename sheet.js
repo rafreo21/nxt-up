@@ -5,6 +5,7 @@
 window.sheet = (() => {
   const box = document.getElementById("panel"), top = document.getElementById("ptop"), veil = document.getElementById("veil");
   const apart = box.classList.contains("apart"), low = () => innerWidth <= (apart ? 900 : 700);
+  const touch = () => low() || matchMedia("(pointer:coarse)").matches; // a tablet, or a phone held sideways, has the same keyboard
   const rest = [...document.querySelectorAll("header, footer, #home, #page > :not(.stage), .check")];
   let back = null, was = 0;
   // As tall as the page's fixed layer. A phone's keyboard does not change it, but slides over it, and an
@@ -13,12 +14,13 @@ window.sheet = (() => {
   probe.style.cssText = "position:fixed;box-sizing:border-box;padding-top:env(safe-area-inset-top);top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none"; document.body.append(probe);
   function fit() {
     if (!box.open) return;
-    const all = probe.offsetHeight, v = window.visualViewport, seen = low() && v && v.scale < 1.05 ? v : { height: all, offsetTop: 0 };
+    const all = probe.offsetHeight, v = window.visualViewport, seen = touch() && v && v.scale < 1.05 ? v : { height: all, offsetTop: 0 };
     const typing = all - seen.height > 100, below = typing ? Math.max(0, all - seen.offsetTop - seen.height) : 0;
     const most = seen.height - parseFloat(getComputedStyle(probe).paddingTop) - 8; // clear of the clock when opened from the home screen
     box.classList.toggle("typing", typing);
-    box.style.marginBottom = below ? below + "px" : "";
-    box.style.maxHeight = typing ? most + "px" : "";
+    box.style.marginBottom = low() && below ? below + "px" : "";
+    box.style.marginTop = !low() && typing ? seen.offsetTop + "px" : "";
+    box.style.maxHeight = typing ? (low() ? most : seen.height) + "px" : "";
     if (!apart) return;
     const screen = document.querySelector(".screen").getBoundingClientRect(), under = Math.max(0, screen.bottom);
     box.style.setProperty("--room", innerWidth - screen.right - 12 + "px");
@@ -26,10 +28,10 @@ window.sheet = (() => {
     veil.style.setProperty("--under", under + "px");
   }
   // An iPhone scrolls the page behind a panel whatever its style says, and then the video slides back into
-  // view and squashes the panel. So on a phone the page is pinned where it is until the panel closes.
+  // view and squashes the panel. So on a touch screen the page is pinned where it is until the panel closes.
   let pinned = null;
   function pin() {
-    if (!low() || pinned !== null) return;
+    if (!touch() || pinned !== null) return;
     pinned = scrollY;
     Object.assign(document.body.style, { position: "fixed", top: -pinned + "px", left: 0, right: 0 });
   }
@@ -49,7 +51,7 @@ window.sheet = (() => {
   // Closing goes back to where the page was, unless something was `done` that moves it on.
   function close(done) {
     if (!box.open) return;
-    box.close(); tidy(done ? undefined : was);
+    box.close(); tidy(done || !apart ? undefined : was);
   }
   function tidy(to) {
     box.classList.remove("typing"); unpin(to);
