@@ -212,7 +212,7 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .now,.acts,.said,.side{padding-inline:16px}
   #after .card{margin-inline:16px}
   .side:not(.next){padding-top:20px}
-  .now{padding-block:14px;gap:16px}
+  .now{padding-block:26px 14px;gap:16px}
   .next{margin-top:20px}
   .poll{padding:24px 16px 0}
   #choices{grid-template-columns:1fr}
@@ -228,6 +228,10 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .boxes{grid-template:repeat(4,1fr)/1fr;gap:10px;padding:2px 12px 12px;min-height:480px}
   .boxes button{padding:16px 18px;gap:5px}
   .boxes span{max-width:12em}
+  /* Only Vote keeps its word. The others are icons, with their names still there for screen readers. */
+  #acts button{min-height:40px;padding:0 14px;font-size:15px;gap:6px}
+  #acts :is(#drop,#share){width:40px;padding:0;justify-content:center}
+  #acts .word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .art{font-size:clamp(64px,min(13vh,22vw),116px);bottom:16px;right:16px}
 }
 @media(max-width:480px){
@@ -235,7 +239,6 @@ footer{background:var(--k);color:rgb(233 223 200/.75);font-size:12px;line-height
   .card{gap:14px;padding:12px;align-items:flex-start}
   .card img{width:80px;height:100px}
   .card .main{font-size:15px;padding-inline:12px}
-  .votes{flex:2}.votes button,#share{flex:1;padding-inline:6px;gap:5px}
   body:not([data-page=home]) .logo{display:none}
   body:not([data-page=home]) #where{margin-left:auto;font-size:21px}
 }
