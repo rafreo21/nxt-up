@@ -46,12 +46,13 @@ async function everything() {
     from named n left join nxtup.quiet q using (voter) order by joined desc, n.voter`, [SINCE]);
   const { rows: votes } = await db().query("select song, voter, week::text, created_at as at from nxtup.votes order by created_at desc, song");
   // A fan's scrambled code stays here. The page only needs to know which votes belong together.
-  const place = new Map(fans.map((f, i) => [f.voter, i]));
+  const place = new Map(fans.map((f, i) => [f.voter, i])), guests = new Map();
+  for (const v of [...votes].reverse()) if (!place.has(v.voter) && !guests.has(v.voter)) guests.set(v.voter, guests.size + 1);
   return {
     now, weeks, watched, voted, since: SINCE,
     fans: fans.map(({ voter, ...f }) => f),
-    votes: votes.map(v => ({ song: v.song, fan: place.get(v.voter) ?? null, now: v.week === now, at: v.at })),
-    guests: new Set(votes.filter(v => !place.has(v.voter)).map(v => v.voter)).size
+    votes: votes.map(v => ({ song: v.song, fan: place.get(v.voter) ?? null, guest: guests.get(v.voter) ?? null, now: v.week === now, at: v.at })),
+    guests: guests.size
   };
 }
 

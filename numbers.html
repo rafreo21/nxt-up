@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
-.back{background:var(--y);border-radius:12px;padding:20px 22px 22px;margin:28px 0}
+.back{background:var(--y);border-radius:12px;padding:20px 22px 22px;margin:12px 0 28px}
 .back strong{display:block;font-size:clamp(72px,22vw,132px);font-weight:900;font-stretch:112%;letter-spacing:-.04em;line-height:.95}
 .back p{font-size:16px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -21,8 +21,6 @@ th{font-size:14px;font-weight:400;text-align:right;padding:8px 0;vertical-align:
 td{text-align:right;padding:12px 0;border-top:1px solid rgb(21 18 12/.18)}
 th:first-child,td:first-child{text-align:left}
 .aside{font-size:14px;margin-top:22px}
-.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:48px 0 0}
-.top h2{margin:0}
 .span{display:flex;gap:8px}
 .lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px 36px;margin-top:20px}
 .lists h3{font-size:18px;font-weight:800;margin:0 0 6px}
@@ -46,8 +44,31 @@ button.line:focus-visible{outline-offset:2px}
 .pbody h3{margin:0 0 6px;font-size:18px;font-weight:800}
 .pbody input{width:100%;min-height:44px;margin-bottom:10px;padding:8px 12px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
 h1:focus{outline:none}
+/* The tabs: a bar on the left, or along the bottom on a phone. */
+.tabs{display:flex;background:var(--k);color:var(--w);z-index:5}
+.tabs button{border-color:transparent;color:var(--w)}
+.tabs button[aria-current]{background:var(--y);color:var(--k)}
+.tabs .ic{width:20px;height:20px;stroke-width:2}
+.search{width:100%;min-height:44px;margin:4px 0 12px;padding:8px 12px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
+@media(min-width:800px){
+  .admin main{max-width:none;margin-left:220px;padding:36px 48px 64px}
+  .admin #say{max-width:860px}
+  .admin main>.logo{display:none}
+  .admin h1{margin-top:0}
+  .tabs{position:fixed;inset:0 auto 0 0;width:220px;flex-direction:column;gap:6px;padding:28px 14px calc(20px + env(safe-area-inset-bottom))}
+  .tabs .logo{margin:0 0 26px 10px}.tabs .logo img{display:block;width:130px;height:auto}
+  .tabs button{justify-content:flex-start;gap:12px;min-height:46px;padding:8px 12px;font-size:16px}
+  .tabs button:last-child{margin-top:auto}
+}
+@media(max-width:799px){
+  .admin main{padding-bottom:110px}
+  .tabs{position:fixed;inset:auto 0 0;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .tabs .logo{display:none}
+  .tabs button{flex:1;flex-direction:column;gap:3px;min-height:52px;padding:6px 4px;font-size:13px}
+}
+@media(hover:hover){.tabs button:not([aria-current]):hover{background:rgb(255 250 240/.14);color:var(--w)}}
+.tabs :focus-visible{outline-color:var(--y);outline-offset:2px}
 .ptop h2{margin:0}
-section>.top+*{margin-top:12px}
 .door{max-width:380px}
 .door p:first-child{margin:0 0 14px}
 .door input{width:100%;min-height:48px;margin:0 0 12px;padding:8px 12px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
@@ -90,6 +111,7 @@ function draw(data) { if (data.ask) door(data.ask); else page(data); }
 
 // ---- The password
 function door(kind) {
+  document.querySelector(".tabs")?.remove(); document.body.classList.remove("admin"); $("top").textContent = "Admin"; sheet.close();
   const fresh = kind === "new", input = el("input", null), go = el("button", fresh ? "Save" : "Open", [], "main"), wrong = el("p", "", [], "wrong");
   // A hidden name helps the browser save the password under the right entry.
   const user = Object.assign(el("input", null), { type: "text", name: "username", autocomplete: "username", value: "Nxxtup admin", hidden: true });
@@ -122,7 +144,6 @@ function page(data) {
   store("admin", true);
   fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"count":false}' }).catch(() => {});
   const get = w => weeks.find(x => x.week === w) || { week: w, visits: 0, fans: 0, new: 0, back: 0 };
-  const head = (title, ...side) => { const h = el("h2", title); return el("div", null, [h, ...side], "top"); };
 
   // ---- Fans
   const seen = f => f.quiet ? "Not counted" : f.last ? date(f.last) : "–";
@@ -133,19 +154,23 @@ function page(data) {
     open(f.name, el("dl", null, [
       ...fact("Email", f.email || "None"), ...fact("Joined", moment(f.joined)), ...fact("Last visit", seen(f)),
       ...fact("Songs played", f.quiet ? "Not counted" : String(f.played))
-    ], "facts"), el("h3", "Votes"), theirs.length
-      ? el("ol", null, theirs.map(v => el("li", null, [el("div", null, [el("b", song(v.song).title, [el("span", song(v.song).artist)]), el("small", moment(v.at))], "line")])), "plain")
-      : none("No votes yet."));
+    ], "facts"), el("h3", "Votes"), theirs.length ? voteList(theirs) : none("No votes yet."));
   }
-  function allFans() {
-    const find = Object.assign(el("input", null), { type: "search", placeholder: "Search name or email", autocomplete: "off" }), list = el("ol", null, [], "plain");
-    find.setAttribute("aria-label", find.placeholder);
-    const fill = () => { const q = find.value.trim().toLowerCase(), hits = fans.filter(f => `${f.name} ${f.email || ""}`.toLowerCase().includes(q)); list.replaceChildren(...(hits.length ? hits.map(fanRow) : [none("Nobody found.")])); };
-    find.addEventListener("input", fill); fill(); open(count(fans.length, "fan"), find, list);
+  const voteList = all => el("ol", null, all.map(v => el("li", null, [el("div", null, [el("b", song(v.song).title, [el("span", song(v.song).artist)]), el("small", moment(v.at))], "line")])), "plain");
+  // Someone without a name is still one browser, so everything it voted for shows together.
+  const guest = n => open(`No name ${n}`, el("p", "One browser that voted without a name."), voteList(votes.filter(v => v.guest === n)));
+  const find = Object.assign(el("input", null, [], "search"), { type: "search", placeholder: "Search name or email", autocomplete: "off" }), found = el("ol", null, [], "plain"), rest = tap("", () => { most += 50; fill(); }, "all");
+  find.setAttribute("aria-label", find.placeholder);
+  let most = 50;
+  function fill() {
+    const q = find.value.trim().toLowerCase(), hits = fans.filter(f => `${f.name} ${f.email || ""}`.toLowerCase().includes(q));
+    found.replaceChildren(...hits.slice(0, most).map(fanRow));
+    if (!hits.length) found.replaceChildren(el("li", null, [none("Nobody found.")]));
+    rest.hidden = hits.length <= most; rest.textContent = `Show ${Math.min(50, hits.length - most)} more`;
   }
-  const people = el("section", null, [head("Fans"), fans.length ? el("ol", null, fans.slice(0, 5).map(fanRow), "plain") : none("Nobody has added a name yet."),
-    ...(fans.length > 5 ? [tap(`Show all ${fans.length}`, allFans, "all")] : []),
-    none(`${guests ? `${count(guests, "more fan")} voted without a name. ` : ""}Emails are as typed, not checked yet.`)]);
+  find.addEventListener("input", () => { most = 50; fill(); }); fill();
+  const people = [...(fans.length > 5 ? [find] : []), ...(fans.length ? [found, rest] : [none("Nobody has added a name yet.")]),
+    none(`${guests ? `${count(guests, "more fan")} voted without a name. ` : ""}Emails are as typed, not checked yet. Last visit and songs played count from ${moment(since)}.`)];
 
   // ---- Songs, for this week or since the start
   const lists = el("div", null, [], "lists"), span = el("div", null, [], "span");
@@ -153,8 +178,8 @@ function page(data) {
   function voters(id) {
     const all = votes.filter(v => v.song === id && (when === "ever" || v.now));
     open(song(id).title, el("p", `${count(all.length, "vote")} ${when === "week" ? "this week" : "since the start"}`), el("ol", null, all.map(v => {
-      const f = fans[v.fan], row = f ? tap(null, () => fan(f), "line") : el("div", null, [], "line");
-      row.append(el("b", f ? f.name : "No name", f ? [el("span", f.email || "No email")] : []), el("small", moment(v.at)));
+      const f = fans[v.fan], row = tap(null, () => f ? fan(f) : guest(v.guest), "line");
+      row.append(el("b", f ? f.name : `No name ${v.guest}`, [el("span", f ? f.email || "No email" : "Skipped the form")]), el("small", moment(v.at)));
       return el("li", null, [row]);
     }), "plain"));
   }
@@ -185,9 +210,25 @@ function page(data) {
       const last = get(earlier(w.week, 7)).fans;
       return el("tr", null, [day(w.week) + (w.week === now ? ", so far" : ""), w.fans, w.new, last ? `${w.back} of ${last}` : "–"].map(t => el("td", String(t))));
     }))]);
-  const lock = tap("Lock", async () => { try { draw(await ask({ do: "lock" })); } catch (e) { lock.textContent = "Try again"; } });
-  say.replaceChildren(box, people, head("Songs", span), lists, none("Tap a song to see who voted. Watched means 30 seconds or more on Nxxtup."),
-    head("Weeks"), table, none(`Two browsers count as two fans here. Last visit and songs played count from ${moment(since)}.`), lock);
+  // ---- The tabs. It opens on the one that was open last.
+  const views = {
+    Fans: ["M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.9 3.5 2.9 3.5 5.4", people],
+    Songs: ["M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0", [span, lists, none("Tap a song to see who voted. Watched means 30 seconds or more on Nxxtup.")]],
+    Weeks: ["M4 20V11M10 20V4M16 20v-7M21 20H3", [box, table, none("Someone using two browsers counts twice here.")]]
+  };
+  const icon = d => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ic"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.append(p); return s; };
+  const go = tab => {
+    if (!Object.hasOwn(views, tab)) tab = "Fans";
+    store("adminTab", tab); $("top").textContent = tab; say.replaceChildren(...views[tab][1]); scrollTo(0, 0);
+    for (const b of tabs) b.toggleAttribute("aria-current", b.value === tab), b.value === tab && b.setAttribute("aria-current", "page");
+  };
+  const tabs = Object.entries(views).map(([t, [d]]) => { const b = tap(null, () => { go(t); $("top").focus({ preventScroll: true }); }); b.value = t; b.append(icon(d), t); return b; });
+  const word = el("span", "Lock"), lock = tap(null, async () => { try { draw(await ask({ do: "lock" })); } catch { word.textContent = "Try again"; } });
+  lock.append(icon("M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"), word);
+  const logo = document.querySelector("main > .logo").cloneNode(true); logo.firstElementChild.src = "logo-yellow.svg";
+  const bar = el("nav", null, [logo, ...tabs, lock], "tabs"); bar.setAttribute("aria-label", "Admin");
+  document.querySelector(".tabs")?.remove(); document.body.prepend(bar); document.body.classList.add("admin");
+  go(store("adminTab"));
 }
 (async () => {
   if (!key) return say.replaceChildren(el("p", "This page needs the private link."));
