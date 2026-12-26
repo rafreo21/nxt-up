@@ -25,6 +25,23 @@ async function vote(week, id, voter, on) {
   } catch (e) { await client.query("rollback").catch(() => {}); throw e; } finally { client.release(); }
 }
 
+// Someone who voted at both the old and the new address has two codes. This makes them one fan again:
+// a vote both codes gave counts once, and only someone who holds both codes can ask for it.
+async function join(was, fan) {
+  const client = await db().connect();
+  try {
+    await client.query("begin");
+    await client.query("select pg_advisory_xact_lock(820266)");
+    await client.query(`insert into nxtup.votes (week, song, voter, created_at, early) select week, song, $2, created_at, early
+      from nxtup.votes where voter = $1 on conflict do nothing`, [was, fan]);
+    await client.query("delete from nxtup.votes where voter = $1", [was]);
+    await client.query(`insert into nxtup.spotlight_votes (week, voter, artist, created_at) select week, $2, artist, created_at
+      from nxtup.spotlight_votes where voter = $1 on conflict do nothing`, [was, fan]);
+    await client.query("delete from nxtup.spotlight_votes where voter = $1", [was]);
+    await client.query("commit");
+  } catch (e) { await client.query("rollback").catch(() => {}); throw e; } finally { client.release(); }
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (!process.env.POSTGRES_URL) return res.status(503).json({ error: "Votes are not connected yet" });
@@ -33,11 +50,13 @@ module.exports = async (req, res) => {
     if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Use GET or POST" });
     if (req.method === "GET") { await ready(); return res.status(200).json(await chart(week)); }
     let body; try { body = req.body; } catch {}
-    const { id, voter, on } = body || {}, asking = id === undefined;
-    if (!/^[0-9a-f-]{36}$/.test(voter) || !asking && (!songs.has(id) || typeof on !== "boolean"))
+    const { id, voter, on, was } = body || {}, asking = id === undefined, code = /^[0-9a-f-]{36}$/;
+    if (!code.test(voter) || was !== undefined && !code.test(was) || !asking && (!songs.has(id) || typeof on !== "boolean"))
       return res.status(400).json({ error: "That vote is not valid" });
     await ready();
-    const fan = scramble(voter), now = asking ? await chart(week) : await vote(week, id, fan, on);
+    const fan = scramble(voter);
+    if (was && was !== voter) await join(scramble(was), fan);
+    const now = asking ? await chart(week) : await vote(week, id, fan, on);
     const { rows } = await db().query("select song from nxtup.votes where week = $1 and voter = $2 order by created_at", [week, fan]);
     // The version tells a tab that was left open when there is a newer site.
     res.status(200).json({ ...now, mine: rows.map(r => r.song), version: process.env.VERCEL_GIT_COMMIT_SHA || "" });

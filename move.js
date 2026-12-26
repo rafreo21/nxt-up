@@ -18,6 +18,8 @@
     if (document.referrer !== `https://${OLD}/` || localStorage.getItem("nxtup.moved") || !sent.had?.["nxtup.voter"]) return;
     // Anyone who has already voted or given a name here keeps what they have here.
     const used = localStorage.getItem("nxtup.name") || Object.keys(JSON.parse(localStorage.getItem("nxtup.votes")) || {}).length;
+    // Their votes from the old address are joined to these, so nobody counts as two fans.
+    if (used && sent.had["nxtup.voter"] !== localStorage.getItem("nxtup.voter")) localStorage.setItem("nxtup.was", sent.had["nxtup.voter"]);
     if (!used) for (const [k, v] of Object.entries(sent.had)) if (/^nxtup\.[a-z]+$/.test(k) && typeof v === "string") localStorage.setItem(k, v);
     localStorage.setItem("nxtup.moved", "true");
   } catch {}

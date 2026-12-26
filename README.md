@@ -24,7 +24,7 @@ There is no build step. `npm install` fetches the one package the server code us
 - `app.js`: the player, the pages and the votes.
 - `style.css` and `index.html`: the look and the layout. The logo is `logo-black.svg`, `logo-yellow.svg`, `icon.svg` for the tab and `logo-email.png` for emails: use it 32 pixels high or more. `nxxtup.png` shows when someone shares the link.
 - `api/votes.js`: counts votes, one per song per browser each week. Weeks start on Monday, UK time. It also says which songs a fan voted for, so every page, tab and device shows the same hearts.
-- `move.js`: brings people over from the old address with what they had saved.
+- `move.js`: brings people over from the old address with what they had saved. Someone who voted at both addresses becomes one fan again, so no song counts them twice.
 - `api/spotlight.js`: whose week it is, the three names fans pick from, and their picks.
 - `api/_db.js`: the database tables and who can reach them. New tables are added here as numbered steps, and build themselves on the next visit.
 - `api/fans.js`: first names and emails of fans who asked for them, and removing them. `privacy.html` explains what is kept.

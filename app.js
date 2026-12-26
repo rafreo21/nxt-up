@@ -8,7 +8,8 @@ const quiet = params.has("quiet"); // starts muted, for desk testing
 // ---- Saved in this browser only
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("nxtup." + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("nxtup." + k, JSON.stringify(v)); } catch {} }
+  set(k, v) { try { localStorage.setItem("nxtup." + k, JSON.stringify(v)); } catch {} },
+  drop(k) { try { localStorage.removeItem("nxtup." + k); } catch {} }
 };
 const votes = store.get("votes", {});
 
@@ -438,9 +439,10 @@ if (!voter) {
 // follows that one answer, so they can't disagree. Songs dropped here stay dropped.
 let voting = 0, changes = 0, version = "";
 async function callVotes(body) {
-  const mark = changes;
-  const res = await fetch("api/votes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, ...body }) });
+  const mark = changes, was = store.get("was", null); // this fan's code from the old address, see move.js
+  const res = await fetch("api/votes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, ...(was && { was }), ...body }) });
   if (!res.ok) throw new Error(res.status);
+  if (was) store.drop("was");
   const data = await res.json();
   version ||= data.version; if (data.version !== version) outdated = true;
   if (mark !== changes || (voting && !body)) return false; // a vote made since then has a newer answer on its way
