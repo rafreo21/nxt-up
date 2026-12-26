@@ -826,7 +826,11 @@ function start() {
   // Like an old TV: a bright line across the black, then the picture opens out from it.
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Adds one to the day's total. It sends nothing about the fan, and does nothing if they said no.
-  if (!quiet && !params.has("check") && !navigator.webdriver) fetch("api/visit", { method: "POST" }).catch(() => {});
+  if (!quiet && !params.has("check") && !navigator.webdriver) fetch("api/visit", { method: "POST" }).then(r => r.json()).then(r => {
+    // This browser said no, so its profile does too. The admin's own browser is the exception.
+    if (r.counting === false && (store.get("fan", false) || store.get("name", "")) && !store.get("admin", false))
+      return fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: false, voter }) });
+  }).catch(() => {});
   if (still || document.body.classList.contains("open")) openChannel();
   else { document.body.classList.add("warming"); setTimeout(openChannel, 260); }
   if (params.has("battle") || params.has("crew")) return openShow("countdown");

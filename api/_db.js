@@ -146,6 +146,14 @@ const STEPS = [
     // Crews now show who is in them. Anyone who joined before that was told only a number shows, so they
     // stay unnamed until they say yes. Left empty for them, so older backups still go back in.
     await run("alter table nxtup.members add column shown boolean");
+  },
+  async run => {
+    // The admin page: one password, chosen the first time it opens, and the browsers that typed it. See api/numbers.js.
+    await run("create table nxtup.admin (one boolean primary key default true check (one), salt text not null, hash text not null, set_at timestamptz not null default now())");
+    await run("create table nxtup.admin_open (token text primary key, until timestamptz not null)");
+    // Signed-in fans who asked not to be counted, so the admin page does not show how active they are.
+    await run("create table nxtup.quiet (voter text primary key)");
+    for (const t of ["admin", "admin_open", "quiet"]) await run(`alter table nxtup.${t} enable row level security`);
   }
 ];
 
@@ -197,7 +205,7 @@ const ready = () => checked ??= migrate().catch(e => { checked = null; throw e; 
 const TABLES = "select tablename from pg_tables where schemaname = 'nxtup' order by 1";
 async function dump() {
   const out = {};
-  for (const { tablename: t } of (await db().query(TABLES)).rows) if (t !== "photos") // too big, and fans expect them gone when deleted
+  for (const { tablename: t } of (await db().query(TABLES)).rows) if (!["photos", "admin_open"].includes(t)) // pictures are too big, and fans expect them gone when deleted
     out[t] = (await db().query(`select coalesce(json_agg(x), '[]')::text as rows from nxtup."${t}" x`)).rows[0].rows;
   return Object.fromEntries(Object.entries(out).map(([t, rows]) => [t, JSON.parse(rows)]));
 }

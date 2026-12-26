@@ -18,6 +18,7 @@ module.exports = async (req, res) => {
     await db().query(`delete from nxtup.crews c where kind = 'chat' and created_at < now() - interval '1 day'
       and not exists (select from nxtup.members where crew = c.id)`);
     await tidy();
+    await db().query("delete from nxtup.admin_open where until < now()");
     // What someone played goes once they have been away for a year.
     await db().query("delete from nxtup.seen where voter in (select voter from nxtup.seen group by voter having max(at) < now() - interval '1 year')");
     await db().query("delete from nxtup.places where at < now() - interval '1 year'");

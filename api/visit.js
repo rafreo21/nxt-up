@@ -3,7 +3,7 @@
 // The cookie is read and forgotten: no code, name or internet address is kept.
 // A song that has played for half a minute adds one to that song's total for the day, in the same way.
 // Set here and not by the page, because Safari clears what a page saves after seven days away.
-const { db, ready } = require("./_db.js");
+const { db, ready, scramble } = require("./_db.js");
 const { DAY, ukDay, weekStart, name } = require("./_week.js");
 const songs = new Set(require("./_videos.js").CHANNEL.map(v => v.id));
 const COOKIE = "nxtup_seen";
@@ -16,6 +16,16 @@ module.exports = async (req, res) => {
   if (req.method === "GET") return res.status(200).json({ counting: seen !== "no" });
   if (req.method !== "POST") return res.status(405).json({ error: "Use GET or POST" });
   let body; try { body = req.body; } catch {}
+  // Someone signed in says it for their profile too, so it holds on all their devices. See api/numbers.js.
+  if (typeof body?.count === "boolean" && /^[0-9a-f-]{36}$/.test(body.voter)) {
+    try {
+      await ready();
+      await db().query(body.count ? "delete from nxtup.quiet where voter = $1" : "insert into nxtup.quiet (voter) values ($1) on conflict do nothing", [scramble(body.voter)]);
+    } catch (e) {
+      console.error("Counting failed:", e.code || e.name);
+      return res.status(502).json({ error: "That did not work" });
+    }
+  }
   if (body?.count === false) {
     res.setHeader("Set-Cookie", keep("no", 365));
     return res.status(200).json({ counting: false });
