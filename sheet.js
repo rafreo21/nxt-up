@@ -74,6 +74,10 @@ window.sheet = (() => {
     addEventListener("resize", fit); addEventListener("scroll", fit, { passive: true });
   }
   for (const e of ["resize", "scroll"]) window.visualViewport?.addEventListener(e, fit);
+  // Closing puts the focus back on what opened the panel. The outline there is only for people using a keyboard.
+  const tapped = on => document.documentElement.classList.toggle("tapped", on);
+  addEventListener("pointerdown", () => tapped(true), true);
+  addEventListener("keydown", e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) tapped(false); }, true);
   // On a phone it can be pulled down to close.
   let start = null;
   top.addEventListener("pointerdown", e => { if (low() && !e.target.closest("button")) { start = e.clientY; top.setPointerCapture(e.pointerId); box.style.transition = "none"; } });
