@@ -45,6 +45,11 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .sees .ic{flex:none;width:17px;height:17px}
 .sees b{padding:1px 5px;border:1.5px solid var(--k);border-radius:4px;font-size:12px;font-weight:700;line-height:1.3}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rename{display:grid;gap:14px;margin:0}
+.rename label{font-size:14px}
+.rename input{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px}
+.rename .wrong:empty{display:none}
+.rename .wrong{margin:0}
 .me .wrong{margin:12px 0 0;font-weight:700;font-size:15px}
 .me form{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-top:12px}
 .me form label{flex:0 1 240px;font-size:14px}
@@ -141,7 +146,7 @@ if (!voter) {
   voter = hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-"); set("voter", voter);
 }
 const song = id => window.CHANNEL.find(v => v.id === id);
-let me = null, editing = false, busy = false, devices = [];
+let me = null, busy = false, devices = [];
 
 async function call(job, body = {}) {
   let res, answer;
@@ -170,7 +175,7 @@ function likedRow(v) {
   a.prepend(words); li.append(a); return li;
 }
 function draw() {
-  const typing = editing || !me.name;
+  const typing = !me.name;
   $("wait").hidden = true; $("all").hidden = false;
   $("name").textContent = me.name || "You";
   $("pic").replaceChildren(me.photo ? Object.assign(new Image(), { src: me.photo, alt: "" }) : [...(me.name || "?")][0].toUpperCase());
@@ -188,8 +193,8 @@ function draw() {
   $("called").hidden = !called.length;
   if (called.length) $("song").textContent = `${called.slice(0, 3).map(v => v.title).join(", ")}, before the Top 10`;
 }
-$("form").addEventListener("submit", e => { e.preventDefault(); run(async () => { await call("profile", { name: $("first").value }); set("name", me.name); editing = false; }); });
-$("edit").addEventListener("click", () => { editing = true; $("first").value = me.name; draw(); $("first").focus(); });
+$("form").addEventListener("submit", e => { e.preventDefault(); run(async () => { await call("profile", { name: $("first").value }); set("name", me.name); }); });
+$("edit").addEventListener("click", () => openPanel("name"));
 $("more").addEventListener("click", () => openPanel("songs"));
 // The picture is cut to a small square here. That also drops anything hidden in the file, such as where it was taken.
 $("file").addEventListener("change", e => {
@@ -246,8 +251,26 @@ async function drop(id) {
   try { await call("disconnect", { id }); sure = ""; } catch (e) { failed = e.message; }
   busy = false; $("panel").removeAttribute("aria-busy"); draw(); $("ptitle").focus();
 }
+// Changing a name. What is typed stays put if the page refreshes behind it.
+function fillName() {
+  $("ptitle").textContent = "Edit name";
+  if ($("newname")) return;
+  const form = el("form", "", "rename"), label = el("label", "First name"), input = el("input"), save = el("button", "Save", "main"), wrong = el("p", "", "wrong");
+  form.noValidate = true; save.type = "submit"; wrong.setAttribute("role", "alert");
+  Object.assign(input, { id: "newname", name: "given-name", autocomplete: "given-name", maxLength: 20, value: me.name, enterKeyHint: "done" });
+  label.append(input); form.append(label, save, wrong); $("pbody").replaceChildren(form);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (busy) return;
+    busy = true; wrong.textContent = "";
+    try { await call("profile", { name: input.value }); set("name", me.name); $("panel").close(); draw(); $("edit").focus(); }
+    catch (e) { wrong.textContent = e.message; input.focus(); }
+    busy = false;
+  });
+}
 // `at` is the device whose buttons just changed, so the keyboard stays there.
 function fill(at) {
+  if (showing === "name") return fillName();
   const songs = showing === "songs", list = el("ol", "", songs ? "liked" : "devices");
   $("ptitle").textContent = songs ? "Songs you like" : "Connected devices";
   list.append(...(songs ? me.likes.map(song).filter(Boolean).map(likedRow) : devices.map(device)));
@@ -255,10 +278,13 @@ function fill(at) {
   $("pbody").replaceChildren(list, ...(failed ? [wrong] : []));
   if (at) list.querySelector(`[data-id="${at}"] button`)?.focus();
 }
-function openPanel(what) { showing = what; sure = failed = ""; fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; $("panel").showModal(); $("ptitle").focus(); }
+function openPanel(what) { showing = what; sure = failed = ""; $("pbody").replaceChildren(); fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; $("panel").showModal(); ($("newname") || $("ptitle")).focus(); }
 $("mine").addEventListener("click", () => { openPanel("devices"); if (!busy) call("me").then(() => { if (showing === "devices" && !sure) draw(); }, () => {}); }); // the newest list, not the one from when the page opened
 $("shut").addEventListener("click", () => $("panel").close());
 $("panel").addEventListener("click", e => { if (e.target === $("panel")) $("panel").close(); }); // the dark part around it
+// A phone's keyboard slides over the page, so the sheet sits on top of it.
+const above = () => { const v = visualViewport; $("panel").style.marginBottom = innerWidth <= 700 && $("panel").open ? Math.max(0, innerHeight - v.height - v.offsetTop) + "px" : ""; };
+for (const e of ["resize", "scroll"]) window.visualViewport?.addEventListener(e, above);
 // On a phone it can be pulled down to close.
 let from = null;
 $("ptop").addEventListener("pointerdown", e => { if (innerWidth <= 700 && !e.target.closest("button")) { from = e.clientY; $("ptop").setPointerCapture(e.pointerId); $("panel").style.transition = "none"; } });
@@ -295,7 +321,7 @@ $("use").addEventListener("submit", e => {
 });
 try { if (document.referrer.startsWith(location.origin)) sessionStorage.setItem("nxtup.on", 1); } catch {}
 // A vote made in another tab, or before coming back here, shows straight away.
-const freshen = () => { if (!busy && me && !editing && !document.hidden) { voter = get("voter", voter); call("me").then(draw, () => {}); } };
+const freshen = () => { if (!busy && me && !document.hidden) { voter = get("voter", voter); call("me").then(draw, () => {}); } };
 addEventListener("storage", e => { if (["nxtup.voted", "nxtup.voter", "nxtup.name"].includes(e.key)) freshen(); });
 addEventListener("pageshow", e => { if (e.persisted) freshen(); });
 document.addEventListener("visibilitychange", freshen);
