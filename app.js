@@ -23,7 +23,7 @@ let SPOT = window.ARTISTS[0], choices = [], picks = {}; // the server says whose
 let TEN = window.TOP10.map(byId); // our own order until votes come in
 const SERVICES = { spotify: "Spotify", applemusic: "Apple Music", youtubemusic: "YouTube Music", soundcloud: "SoundCloud", amazonmusic: "Amazon Music" };
 const three = { name: "Today's three", items: PICKS.map(p => byId(p.id)) };
-const countdown = { name: "Top 10", items: [...TEN].reverse(), tag: v => `No. ${TEN.indexOf(v) + 1}` };
+const countdown = { name: "Top 10", items: [...TEN].reverse(), tag: v => { const n = (sharing ? ranking().indexOf(v.id) : TEN.indexOf(v)) + 1; return n ? `No. ${n}` : ""; } };
 const spotlight = { name: "Spotlight", items: [], tag: v => {
   const next = choices.find(a => a.videos[0] === v.id);
   return next && !SPOT.videos.includes(v.id) ? `Next week's artist? ${next.name}` : "";
@@ -84,7 +84,7 @@ function setPage(to, how) {
 function goHome() {
   // YouTube does not allow playing out of sight, so the video waits until you come back.
   clearTimeout(waiting); clearTimeout(skipping); player?.pauseVideo?.(); notice("");
-  setPage("home"); loadVotes(); callSpotlight().catch(() => {}); draw();
+  setPage("home"); renew(); loadVotes(); callSpotlight().catch(() => {}); draw();
 }
 function openShow(key, how = "push", start) {
   const s = SHOWS[key];
@@ -120,7 +120,7 @@ function draw() {
   $("keep").setAttribute("aria-pressed", vote === "keep");
   $("drop").setAttribute("aria-pressed", vote === "drop");
   $("keepLabel").textContent = vote === "keep" ? "Voted" : "Vote";
-  drawQueue();
+  drawQueue(); drawMine();
   document.querySelectorAll("[data-show]").forEach(b => {
     b.disabled = !ready;
   });
@@ -132,7 +132,7 @@ function draw() {
   document.querySelectorAll(".heart").forEach(b => {
     const n = counts[b.dataset.id] || 0;
     b.setAttribute("aria-pressed", votes[b.dataset.id] === "keep");
-    b.lastChild.textContent = sharing ? n : "";
+    b.lastChild.textContent = sharing && (n || b.closest(".charted")) ? n : "";
     b.setAttribute("aria-label", `Vote for ${byId(b.dataset.id).title}` + (sharing ? `, ${n} ${n === 1 ? "vote" : "votes"}` : ""));
   });
   const total = Object.values(counts).reduce((a, n) => a + n, 0);
@@ -145,8 +145,21 @@ function drawQueue() {
   if ([...rows.keys()].join() === songs.map(v => v.id).join()) return; // keeps your place in the list
   $("queue").replaceChildren(...songs.map(v => {
     if (rows.has(v.id)) return rows.get(v.id);
-    const li = document.createElement("li");
-    li.append(songButton(v, { queued: true })); return li;
+    const li = Object.assign(document.createElement("li"), { className: "track" });
+    li.append(songButton(v, { queued: true }), heart(v)); return li;
+  }));
+}
+// Songs with your vote that are not in the Top 10, each with its real place, so no vote ever looks lost.
+function drawMine() {
+  const top = new Set(TEN.map(v => v.id)), all = ranking();
+  const list = all.filter(id => votes[id] === "keep" && !top.has(id)).map(id => [byId(id), all.indexOf(id) + 1]);
+  $("others").hidden = !sharing || !list.length;
+  const key = list.map(([v, n]) => v.id + n).join();
+  if ($("mine").dataset.key === key) return;
+  $("mine").dataset.key = key;
+  $("mine").replaceChildren(...list.map(([v, rank]) => {
+    const li = Object.assign(document.createElement("li"), { className: "track" });
+    li.append(songButton(v, { rank }), heart(v)); return li;
   }));
 }
 function songButton(v, { why, from, rank, queued } = {}) {
@@ -170,7 +183,7 @@ function heart(v) {
 function drawTen() {
   hideCard(); // it may be sitting in the list that is about to be redrawn
   $("ten").replaceChildren(...TEN.map((v, i) => {
-    const li = document.createElement("li");
+    const li = Object.assign(document.createElement("li"), { className: "track" });
     li.append(songButton(v, { from: countdown, rank: i + 1 }), heart(v)); return li;
   }));
 }
@@ -310,8 +323,8 @@ function moveBars() {
 function drawPicks() {
   $("pickday").textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long" }).format(new Date());
   $("picks").replaceChildren(...PICKS.filter(p => byId(p.id)).map(p => {
-    const el = document.createElement("article");
-    el.append(songButton(byId(p.id), { why: p.why, from: three })); return el;
+    const el = Object.assign(document.createElement("article"), { className: "track" });
+    el.append(songButton(byId(p.id), { why: p.why, from: three }), heart(byId(p.id))); return el;
   }));
 }
 
@@ -421,21 +434,60 @@ if (!voter) {
   const hex = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, "0")).join("");
   voter = hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-"); store.set("voter", voter);
 }
-async function callVotes(options) {
-  const res = await fetch("api/votes", options);
+// The server knows which songs have this fan's vote. Every heart on every page and in every open tab
+// follows that one answer, so they can't disagree. Songs dropped here stay dropped.
+let voting = 0, changes = 0, version = "";
+async function callVotes(body) {
+  const mark = changes;
+  const res = await fetch("api/votes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, ...body }) });
   if (!res.ok) throw new Error(res.status);
   const data = await res.json();
-  if (store.get("week", null) !== data.week) { // a new week starts with fresh hearts
+  version ||= data.version; if (data.version !== version) outdated = true;
+  if (mark !== changes || (voting && !body)) return false; // a vote made since then has a newer answer on its way
+  const mine = data.mine.filter(id => votes[id] !== "drop");
+  const had = JSON.stringify(Object.keys(votes).filter(id => votes[id] === "keep").sort()), has = JSON.stringify(mine.sort());
+  if (had !== has) {
     for (const id in votes) if (votes[id] === "keep") delete votes[id];
-    store.set("votes", votes); store.set("week", data.week);
+    for (const id of mine) votes[id] = "keep";
+    store.set("votes", votes);
   }
+  if (store.get("week", null) !== data.week) store.set("week", data.week);
   sharing = true; counts = data.counts; inOrder = data.order;
+  return true;
 }
 async function loadVotes() {
-  try { await callVotes(); } catch { return; } // without it, our own order stays
-  if (page !== "countdown") rankSongs();
+  const before = inOrder.join();
+  try { if (!await callVotes()) return; } catch { return; } // without it, our own order stays
+  // The chart waits while someone is looking at the card in it.
+  if ((inOrder.join() !== before || TEN.map(v => v.id).join() !== ranking().slice(0, 10).join()) && !$("ten").contains($("card"))) rankSongs();
   draw();
 }
+// Another tab voted, picked an artist or moved in a profile.
+function readAgain() {
+  const saved = store.get("votes", {});
+  for (const id in votes) delete votes[id];
+  Object.assign(votes, saved); voter = store.get("voter", voter);
+  const pick = store.get("spotpick", {}); if (picks.week) { picks.mine = pick.week === picks.week ? pick.artist : ""; drawPoll(); }
+  draw();
+}
+addEventListener("storage", e => {
+  if (["nxtup.votes", "nxtup.voter", "nxtup.spotpick"].includes(e.key)) readAgain();
+  if (e.key === "nxtup.voted") loadVotes(); // set once the server has it, so the numbers are ready
+});
+addEventListener("pageshow", e => { if (e.persisted) { readAgain(); loadVotes(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadVotes().then(renew); if (page === "spotlight") callSpotlight().catch(() => {}); } });
+setInterval(() => { if (!document.hidden && !voting) loadVotes().then(renew); }, 90000);
+
+// ---- A tab left open picks up a new version by itself, or the new day's picks, but only on the page with
+// the boxes, where nothing is playing. It comes back switched on.
+let outdated = false;
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }), openedOn = today();
+function renew() {
+  if ((!outdated && today() === openedOn) || page !== "home" || voting) return;
+  try { if (document.body.classList.contains("open")) sessionStorage.setItem("nxtup.on", 1); } catch { return; }
+  location.replace(location.pathname);
+}
+
 // The server puts the songs in order, so the chart, battles and badges always agree.
 const ranking = () => inOrder.filter(byId);
 function rankSongs() {
@@ -463,24 +515,26 @@ function slide(redraw) {
   }
 }
 async function setVote(v, kind, row) {
-  const before = votes[v.id];
+  const before = votes[v.id], on = kind === "keep", inChart = row?.closest(".charted");
   if (kind) votes[v.id] = kind; else delete votes[v.id];
   store.set("votes", votes); draw(); hideCard();
-  const on = kind === "keep";
   if (!sharing || on === (before === "keep")) return;
+  voting++; changes++;
   try {
-    await callVotes({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: v.id, voter, on }) });
-    if (on) { votes[v.id] = "keep"; store.set("votes", votes); }
+    const newest = await callVotes({ id: v.id, on });
     // The chart moves first, so the list, the number under the video and the card always agree.
-    rankSongs(); draw();
-    if (on) showCard(v, row && document.querySelector(`#ten .row[data-id="${v.id}"]`)?.parentElement);
-    if (page === "countdown") window.social?.refresh();
+    store.set("voted", Date.now());
+    if (newest) {
+      rankSongs(); draw();
+      if (on && (v === current || inChart)) showCard(v, row && document.querySelector(`#ten .row[data-id="${v.id}"]`)?.parentElement);
+      if (page === "countdown") window.social?.refresh();
+    }
   } catch {
     if (before) votes[v.id] = before; else delete votes[v.id];
     store.set("votes", votes);
     $("said").textContent = "Your vote did not go through. Try again.";
   }
-  draw();
+  voting--; draw();
 }
 
 // ---- Sharing. The device's own share menu comes first, with the picture if it takes one. Browsers

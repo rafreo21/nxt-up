@@ -36,7 +36,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 @media(hover:hover){.avatar.can:hover .pen{background:var(--y);color:var(--k)}}
 .me input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .me .small{margin:14px 0 0;font-size:14px}
-.me .wrong{margin:12px 0 0;color:var(--red);font-size:15px}
+.me .wrong{margin:12px 0 0;font-weight:700;font-size:15px}
 .me form{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-top:12px}
 .me form label{flex:0 1 240px;font-size:14px}
 .me form input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px}
@@ -184,6 +184,11 @@ $("use").addEventListener("submit", e => {
   }, "wrong2");
 });
 try { if (document.referrer.startsWith(location.origin)) sessionStorage.setItem("nxtup.on", 1); } catch {}
+// A vote made in another tab, or before coming back here, shows straight away.
+const freshen = () => { if (!busy && me && !editing && !document.hidden) { voter = get("voter", voter); call("me").then(draw, () => {}); } };
+addEventListener("storage", e => { if (["nxtup.voted", "nxtup.voter", "nxtup.name"].includes(e.key)) freshen(); });
+addEventListener("pageshow", e => { if (e.persisted) freshen(); });
+document.addEventListener("visibilitychange", freshen);
 call("me").then(draw, e => { $("wait").textContent = e.message; });
 </script>
 </body>

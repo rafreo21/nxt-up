@@ -1,4 +1,5 @@
 // Shared weekly votes, one per song per browser. GET reads the chart, POST adds or removes a vote.
+// Every POST also answers with the songs this fan has voted for, and one without a song only asks that.
 const { CHANNEL } = require("./_videos.js");
 const { db, ready, scramble } = require("./_db.js");
 const { weekStart, name } = require("./_week.js");
@@ -32,11 +33,14 @@ module.exports = async (req, res) => {
     if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Use GET or POST" });
     if (req.method === "GET") { await ready(); return res.status(200).json(await chart(week)); }
     let body; try { body = req.body; } catch {}
-    const { id, voter, on } = body || {};
-    if (!songs.has(id) || !/^[0-9a-f-]{36}$/.test(voter) || typeof on !== "boolean")
+    const { id, voter, on } = body || {}, asking = id === undefined;
+    if (!/^[0-9a-f-]{36}$/.test(voter) || !asking && (!songs.has(id) || typeof on !== "boolean"))
       return res.status(400).json({ error: "That vote is not valid" });
     await ready();
-    res.status(200).json(await vote(week, id, scramble(voter), on));
+    const fan = scramble(voter), now = asking ? await chart(week) : await vote(week, id, fan, on);
+    const { rows } = await db().query("select song from nxtup.votes where week = $1 and voter = $2 order by created_at", [week, fan]);
+    // The version tells a tab that was left open when there is a newer site.
+    res.status(200).json({ ...now, mine: rows.map(r => r.song), version: process.env.VERCEL_GIT_COMMIT_SHA || "" });
   } catch (e) {
     console.error(e.message);
     res.status(502).json({ error: "Votes are not working right now" });

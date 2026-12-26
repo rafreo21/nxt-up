@@ -1,6 +1,11 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="logo-yellow.svg">
+  <img src="logo-black.svg" alt="Nxxtup" width="360">
+</picture>
+
 # Nxxtup
 
-It was called Nxt Up until 26 December 2026. The site moved to nxxtup.vercel.app that day, and `move.js` brings people over from the old address with what they had saved. The repository and names inside the code (`nxtup`) still say so on purpose: changing them would lose what fans have saved.
+**[nxxtup.vercel.app](https://nxxtup.vercel.app)**
 
 A web channel for new Afrobeats videos, made for the UK. It switches on like an old TV and offers four shows:
 
@@ -18,7 +23,8 @@ There is no build step. `npm install` fetches the one package the server code us
 - `videos.js`: the videos, daily picks, starting Top 10 and spotlight artists. Edit this to change what plays.
 - `app.js`: the player, the pages and the votes.
 - `style.css` and `index.html`: the look and the layout. The logo is `logo-black.svg`, `logo-yellow.svg`, `icon.svg` for the tab and `logo-email.png` for emails: use it 32 pixels high or more. `nxxtup.png` shows when someone shares the link.
-- `api/votes.js`: counts votes, one per song per browser each week. Weeks start on Monday, UK time.
+- `api/votes.js`: counts votes, one per song per browser each week. Weeks start on Monday, UK time. It also says which songs a fan voted for, so every page, tab and device shows the same hearts.
+- `move.js`: brings people over from the old address with what they had saved.
 - `api/spotlight.js`: whose week it is, the three names fans pick from, and their picks.
 - `api/_db.js`: the database tables and who can reach them. New tables are added here as numbered steps, and build themselves on the next visit.
 - `api/fans.js`: first names and emails of fans who asked for them, and removing them. `privacy.html` explains what is kept.
@@ -29,6 +35,10 @@ There is no build step. `npm install` fetches the one package the server code us
 - `api/_chart.js`: puts the songs in order. The chart, battles and badges all use it.
 - `api/_emails.js`: the three emails, not sent by anything yet. `node tools/emails.js` makes `emails.html` to look at them.
 - `api/daily.js`: saves a backup every morning. `tools/restore.js` puts one back.
+
+## The name
+
+It was called Nxt Up until 26 December 2026. The repository and the saved names inside the code (`nxtup`) still say so on purpose, because changing them would lose what fans have saved.
 
 ## Hosting
 
@@ -43,4 +53,4 @@ Without them the site still works, votes stay on each device, and the page says 
 Some labels do not allow their videos on free `vercel.app` addresses. Those are marked `own` in `videos.js`
 and join the channel once the site has its own web address.
 
-Add `?quiet` to the address to start muted.
+Add `?quiet` to the address to start muted. A tab left open picks up a new version by itself, the next time it is on the page with the four boxes.
