@@ -169,6 +169,17 @@ const STEPS = [
       from nxtup.votes v join nxtup.signed s using (voter) order by v.week, v.song, s.email, v.created_at`);
     await run(`create view nxtup.picked as select distinct on (v.week, s.email) v.week, v.artist, v.voter
       from nxtup.spotlight_votes v join nxtup.signed s using (voter) order by v.week, s.email, v.created_at desc`);
+  },
+  async run => {
+    // ada+1@gmail.com, a.da@gmail.com and ada@gmail.com all land in one inbox, so they are one fan. The address stays as typed.
+    await run(`create function nxtup.inbox(email text) returns text language sql immutable as $$
+      select case when n = '' then lower(email) when d in ('gmail.com', 'googlemail.com') then replace(n, '.', '') || '@gmail.com' else n || '@' || d end
+      from (select split_part(split_part(lower(email), '@', 1), '+', 1) as n, split_part(lower(email), '@', 2) as d) x $$`);
+    await run(`create or replace view nxtup.signed as select distinct on (voter) voter, email, nxtup.inbox(email) as inbox from nxtup.fans order by voter, agreed_at desc, email`);
+    await run(`create or replace view nxtup.counted as select distinct on (v.week, v.song, s.inbox) v.week, v.song, v.voter, v.created_at, s.email, s.inbox
+      from nxtup.votes v join nxtup.signed s using (voter) order by v.week, v.song, s.inbox, v.created_at`);
+    await run(`create or replace view nxtup.picked as select distinct on (v.week, s.inbox) v.week, v.artist, v.voter
+      from nxtup.spotlight_votes v join nxtup.signed s using (voter) order by v.week, s.inbox, v.created_at desc`);
   }
 ];
 

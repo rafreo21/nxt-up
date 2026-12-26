@@ -28,7 +28,7 @@ async function everything() {
       from nxtup.visits v group by 1
     ), t as (select week, count(*)::int as votes from nxtup.counted group by 1),
     p as (select date_trunc('week', day)::date as week, sum(times)::int as plays from nxtup.watches group by 1),
-    j as (select date_trunc('week', at at time zone 'Europe/London')::date as week, count(*)::int as joined from (select min(agreed_at) as at from nxtup.fans group by email) f group by 1),
+    j as (select date_trunc('week', at at time zone 'Europe/London')::date as week, count(*)::int as joined from (select min(agreed_at) as at from nxtup.fans group by nxtup.inbox(email)) f group by 1),
     voted as (select distinct on (week) week, song, count(*)::int as n from nxtup.counted group by 1, 2 order by 1, 3 desc, min(created_at)),
     watched as (select distinct on (1) date_trunc('week', day)::date as week, song, sum(times)::int as n from nxtup.watches group by 1, 2 order by 1, 3 desc, 2)
     select to_char(week, 'YYYY-MM-DD') as week, coalesce(fans, 0) as fans, coalesce(new, 0) as new, coalesce(back, 0) as back, coalesce(days, '{0,0,0,0,0,0,0}') as days,
@@ -44,8 +44,8 @@ async function everything() {
   const watched = await top("select song, coalesce(sum(times) filter (where day >= $1), 0)::int as week, sum(times)::int as ever from nxtup.watches group by song order by song");
   const voted = await top("select song, count(*) filter (where week = $1)::int as week, count(*)::int as ever from nxtup.counted group by song order by song");
   // Everyone who gave a name, for the emails or for a battle or crew. Activity is a day and a number, never which songs.
-  const { rows: fans } = await db().query(`with who as ( -- one line for each email, whatever number of browsers it is on
-      select coalesce(s.email, voter) as person, voter, coalesce(p.name, f.name) as name, s.email, coalesce(f.agreed_at, p.updated_at) as joined, f.emails_at is not null as emails
+  const { rows: fans } = await db().query(`with who as ( -- one line for each inbox, whatever number of browsers it is on
+      select coalesce(s.inbox, voter) as person, voter, coalesce(p.name, f.name) as name, s.email, coalesce(f.agreed_at, p.updated_at) as joined, f.emails_at is not null as emails
       from nxtup.signed s join nxtup.fans f using (voter, email) full join nxtup.profiles p using (voter)
     ), active as (
       select voter, seen_at as at, null as song from nxtup.devices where seen_at >= $1 union all

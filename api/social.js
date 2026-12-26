@@ -60,7 +60,7 @@ const three = list => Array.isArray(list) && new Set(list).size === 3 && list.le
 // with its link can see it. `who` names a member without giving away their code.
 const who = (voter, crew) => createHash("sha256").update(`${crew}:${voter}`).digest("hex").slice(0, 16);
 async function crew(id, me) {
-  const { rows } = await db().query(`select c.id, c.name, c.artist, v.song, count(distinct v.email)::int as n,
+  const { rows } = await db().query(`select c.id, c.name, c.artist, v.song, count(distinct v.inbox)::int as n,
     (select count(*)::int from nxtup.members where crew = c.id) as fans
     from nxtup.crews c left join nxtup.members m on m.crew = c.id left join (select * from nxtup.votes join nxtup.signed using (voter)) v on v.voter = m.voter and v.week = $1
     where c.id = $2 group by c.id, v.song`, [thisWeek(), id]);

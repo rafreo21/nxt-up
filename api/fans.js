@@ -2,6 +2,7 @@
 // { stop } deletes them. It never says whether an address is already here, and never gives details back.
 const { db, ready, scramble } = require("./_db.js");
 const tooMany = require("./_limit.js");
+const wrong = require("./_address.js");
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M}'\u2019. -]{0,39}$/u, EMAIL = /^[^\s@<>"(),:;\\[\]]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const CODE = /^[0-9a-f-]{36}$/;
 
@@ -26,6 +27,11 @@ module.exports = async (req, res) => {
     const who = typeof name === "string" ? name.trim() : "", to = typeof email === "string" ? email.trim().toLowerCase() : "";
     if (!NAME.test(who)) return res.status(400).json({ error: "Use letters only for your first name.", field: "name" });
     if (to.length > 254 || !EMAIL.test(to)) return res.status(400).json({ error: "Check your email address.", field: "email" });
+    const no = await wrong(to);
+    if (no) return res.status(400).json({ error: no, field: "email" });
+    // A home or an office can share one connection, so this only stops someone making up address after address.
+    const { rows: [{ here }] } = await db().query("select exists(select from nxtup.fans where nxtup.inbox(email) = nxtup.inbox($1)) as here", [to]);
+    if (!here && await tooMany(req, "new", 10)) return res.status(429).json({ error: "Too many new people from this connection. Wait an hour, or use mobile data." });
     // `yes` is only about emails, and a free choice. The name and email are what let someone vote.
     // The same address on another browser adds that browser. It counts as the same fan, and nobody is told it was here.
     const me = scramble(voter);

@@ -38,6 +38,7 @@ There is no build step. `npm install` fetches the one package the server code us
 - `api/visit.js`: adds up visits, so we can see if fans come back the next week. It keeps totals only. `numbers.html` and `api/numbers.js` are the admin page: these totals, the fans and who voted for what. It needs the private link and a password, and neither is in the code.
 - `api/_chart.js`: puts the songs in order. The chart, battles and badges all use it.
 - `api/_emails.js`: the three emails, not sent by anything yet. `node tools/emails.js` makes `emails.html` to look at them.
+- `api/_address.js`: catches typing slips, throwaway addresses and made-up ones at sign-up, without sending an email. `api/_throwaway.json` is the public domain list it uses.
 - `api/daily.js`: saves a backup every morning. `tools/restore.js` puts one back.
 
 ## The name
